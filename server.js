@@ -6,7 +6,7 @@ const { Pool } = require("pg");
 const app = express();
 app.use(express.json({ limit: "1mb" }));
 
-const VERSION = "welcome-v5";
+const VERSION = "welcome-v6";
 
 // ==========================================
 // CORS
@@ -362,8 +362,10 @@ function isAdmin(id) {
     return ADMIN_IDS.includes(String(id));
 }
 
+// The key can be sent in the x-status-key header or as ?key=...
+// (Telebot Creator can use either one).
 function hasValidStatusKey(req) {
-    const key = req.headers["x-status-key"];
+    const key = req.headers["x-status-key"] || req.query.key;
 
     return Boolean(WEBHOOK_SECRET) &&
         Boolean(key) &&
@@ -1611,7 +1613,7 @@ app.post("/api/unban-self", async (req, res) => {
 // ==========================================
 // STATUS API FOR TELEBOT CREATOR
 // GET /api/status?id=USER_ID
-// Header: x-status-key
+// Header: x-status-key   (or add &key=SECRET to the link)
 // ==========================================
 
 app.get("/api/status", async (req, res) => {
