@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#d9e3e8">
 <title>Account Verification</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
 <style>
 * {
     box-sizing: border-box;
@@ -139,6 +140,18 @@ body {
     vertical-align: -.25em;
     line-height: 1;
 }
+
+.fb {
+    display: inline-block;
+    width: .62em;
+    height: .62em;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+.fb.ok { background: var(--ok); }
+.fb.bad { background: var(--bad); }
+.fb.warn { background: var(--warn); }
 
 .pe-media {
     display: block;
@@ -299,7 +312,8 @@ body {
 .stamp[data-state="success"] .g-ok,
 .stamp[data-state="banned"] .g-ban,
 .stamp[data-state="warning"] .g-warn,
-.stamp[data-state="error"] .g-err {
+.stamp[data-state="error"] .g-err,
+.stamp[data-state="join"] .g-join {
     display: flex;
 }
 
@@ -342,6 +356,187 @@ h1 {
     line-height: 1.5;
     transition: opacity .25s;
 }
+
+.chip:empty {
+    display: none;
+}
+
+.muted {
+    color: var(--soft);
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+
+/* ---------- Check list (multi check) ---------- */
+
+.steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 18px;
+    list-style: none;
+    text-align: left;
+}
+
+.steps li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--tint);
+    font-size: 13.5px;
+    transition: border-color .25s, background .25s;
+}
+
+.steps .lbl {
+    flex: 1;
+}
+
+.steps .st {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: var(--soft);
+}
+
+.steps .st .pe {
+    width: 24px;
+    height: 24px;
+}
+
+.spin {
+    width: 16px;
+    height: 16px;
+    border: 2.5px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+}
+
+.steps li:nth-child(2) .spin { animation-delay: -.2s; }
+.steps li:nth-child(3) .spin { animation-delay: -.4s; }
+.steps li:nth-child(4) .spin { animation-delay: -.6s; }
+
+.steps li.ok {
+    border-color: var(--ok);
+}
+
+.steps li.bad {
+    border-color: var(--bad);
+    background: color-mix(in srgb, var(--bad) 10%, var(--tint));
+}
+
+.steps li.skip {
+    opacity: .55;
+}
+
+.steps li.pop .st {
+    animation: pop .45s cubic-bezier(.3,1.6,.5,1);
+}
+
+/* ---------- Required channels (join screen) ---------- */
+
+.join {
+    margin-top: 18px;
+    text-align: left;
+}
+
+.ch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--tint);
+}
+
+.ch.joined {
+    border-color: var(--ok);
+}
+
+.ch .t {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.ch .t small {
+    display: block;
+    margin-top: 2px;
+    color: var(--soft);
+    font-size: 11.5px;
+    font-weight: 500;
+}
+
+.ch button {
+    flex-shrink: 0;
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 11px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.ch button.rm {
+    border: 1.5px solid var(--bad);
+    background: transparent;
+    color: var(--bad);
+}
+
+/* ---------- Admin box ---------- */
+
+.adminbox {
+    margin-top: 18px;
+    text-align: left;
+}
+
+.adminbox h2 {
+    margin-bottom: 6px;
+    font-size: 17px;
+}
+
+.adminbox .ch {
+    margin-top: 8px;
+}
+
+.field {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+}
+
+.field:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.formmsg {
+    min-height: 20px;
+    margin-top: 10px;
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+
+.formmsg.good { color: var(--ok); }
+.formmsg.problem { color: var(--bad); }
 
 /* ---------- Ban question (runaway button) ---------- */
 
@@ -434,15 +629,10 @@ h1 {
     cursor: pointer;
 }
 
-.btn svg {
-    width: 19px;
-    height: 19px;
-    flex-shrink: 0;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+.btn .pe {
+    width: 22px;
+    height: 22px;
+    vertical-align: middle;
 }
 
 .btn:active {
@@ -453,6 +643,11 @@ h1 {
 .choice:focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 3px;
+}
+
+.btn:disabled {
+    opacity: .6;
+    cursor: default;
 }
 
 .btn.ok {
@@ -549,6 +744,7 @@ h1 {
 }
 </style>
 </head>
+
 <body>
 
 <div class="bg" aria-hidden="true">
@@ -556,96 +752,148 @@ h1 {
     <i class="blob b2"></i>
     <i class="blob b3"></i>
 </div>
+
 <canvas id="confetti" aria-hidden="true"></canvas>
 
 <main class="pass">
-<header class="pass-top">
-    <strong>
-        <span class="pe" data-id="5397782960512444700">⭐</span>
-        Account Verification
-    </strong>
-    <span class="dot" id="dot"></span>
-</header>
 
-<section class="pass-body">
+    <header class="pass-top">
+        <strong>
+            <span class="pe" data-id="6266969287638913443"><i class="fb warn"></i></span>
+            Account Verification
+        </strong>
+        <span class="dot" id="dot"></span>
+    </header>
 
-    <div class="stamp" id="stamp" data-state="loading"
-         role="img" aria-label="Verification status">
+    <section class="pass-body">
 
-        <svg class="frame" viewBox="0 0 132 132" aria-hidden="true">
-            <circle class="outer" cx="66" cy="66" r="62"/>
-            <circle class="inner" cx="66" cy="66" r="52"/>
-            <circle class="tick" cx="66" cy="66" r="57"
-                    stroke-dasharray="1 7"/>
-        </svg>
+        <div class="stamp" id="stamp" data-state="loading"
+             role="img" aria-label="Verification status">
 
-        <div class="glyph g-load" aria-hidden="true">
-            <span class="pe" data-id="5458603043203327669">🔍</span>
+            <svg class="frame" viewBox="0 0 132 132" aria-hidden="true">
+                <circle class="outer" cx="66" cy="66" r="62"/>
+                <circle class="inner" cx="66" cy="66" r="52"/>
+                <circle class="tick" cx="66" cy="66" r="57"
+                        stroke-dasharray="1 7"/>
+            </svg>
+
+            <div class="glyph g-load" aria-hidden="true">
+                <span class="pe" data-id="6267186570034419608"><i class="fb "></i></span>
+            </div>
+
+            <div class="glyph g-ok" aria-hidden="true">
+                <span class="pe" data-id="6266905902511559661"><i class="fb "></i></span>
+            </div>
+
+            <div class="glyph g-ban" aria-hidden="true">
+                <span class="pe" data-id="6264989883241076562"><i class="fb bad"></i></span>
+            </div>
+
+            <div class="glyph g-warn" aria-hidden="true">
+                <span class="pe" data-id="6267039884016358504"><i class="fb warn"></i></span>
+            </div>
+
+            <div class="glyph g-err" aria-hidden="true">
+                <span class="pe" data-id="6267262260243076354"><i class="fb bad"></i></span>
+            </div>
+
+            <div class="glyph g-join" aria-hidden="true">
+                <span class="pe" data-id="6267129592998270736"><i class="fb "></i></span>
+            </div>
         </div>
 
-        <div class="glyph g-ok" aria-hidden="true">
-            <span class="pe" data-id="5791863789221581366">✅</span>
+        <h1 id="title">Checking your account</h1>
+
+        <p class="msg" id="message" aria-live="polite">
+            Please wait while we securely check your account.
+        </p>
+
+        <p class="chip" id="joke"></p>
+
+        <ul class="steps" id="steps" hidden></ul>
+
+        <div class="join" id="join" hidden>
+            <div id="joinList"></div>
+
+            <button class="btn ok" id="checkBtn" type="button">
+                <span class="pe" data-id="6267225207560214192"><i class="fb ok"></i></span>
+                I joined, check again
+            </button>
         </div>
 
-        <div class="glyph g-ban" aria-hidden="true">
-            <span class="pe" data-id="6285138648568437249">🚫</span>
+        <div class="ask" id="ask" hidden>
+            <p class="ask-q" id="askQ">Want to be unbanned?</p>
+
+            <div class="arena" id="arena">
+                <button class="choice yes" id="yesBtn" type="button">Yes</button>
+                <button class="choice no" id="noBtn" type="button">No</button>
+            </div>
+
+            <p class="taunt" id="taunt" aria-live="polite"></p>
         </div>
 
-        <div class="glyph g-warn" aria-hidden="true">
-            <span class="pe" data-id="6071194666718469290">⚠️</span>
+        <button class="btn ok" id="doneBtn" type="button">
+            <span class="pe" data-id="6267008582294705964"><i class="fb ok"></i></span>
+            Close
+        </button>
+
+        <button class="btn retry" id="retryBtn" type="button">
+            <span class="pe" data-id="6264699552041801361"><i class="fb "></i></span>
+            Try again
+        </button>
+
+        <button class="btn retry" id="adminBtn" type="button">
+            <span class="pe" data-id="6267129592998270736"><i class="fb "></i></span>
+            Manage required channels
+        </button>
+
+        <div class="adminbox" id="adminBox" hidden>
+            <h2>Required channels</h2>
+            <p class="muted">
+                Users must join all of these channels before they can verify.
+                The bot must be an admin of each channel.
+            </p>
+
+            <div id="chList"></div>
+
+            <input class="field" id="chTitle" maxlength="60"
+                   placeholder="Title (example: Our News Channel)">
+
+            <input class="field" id="chLink"
+                   placeholder="Channel link (https://t.me/yourchannel)"
+                   autocapitalize="off" autocorrect="off" spellcheck="false">
+
+            <input class="field" id="chId" inputmode="numeric"
+                   placeholder="Channel ID (private channels only, -100...)">
+
+            <button class="btn ok" id="chAdd" type="button"
+                    style="display:flex">
+                <span class="pe" data-id="6267225207560214192"><i class="fb ok"></i></span>
+                Add channel
+            </button>
+
+            <p class="formmsg" id="chMsg" aria-live="polite"></p>
+
+            <button class="btn retry" id="chBack" type="button"
+                    style="display:flex;margin-top:4px">
+                Back
+            </button>
         </div>
 
-        <div class="glyph g-err" aria-hidden="true">
-            <span class="pe" data-id="6285138648568437249">❌</span>
-        </div>
-    </div>
+    </section>
 
-    <h1 id="title">Checking your account</h1>
+    <div class="tear"></div>
 
-    <p class="msg" id="message" aria-live="polite">
-        Please wait while we securely check your account.
-    </p>
+    <footer class="pass-foot">
+        <span class="pe" data-id="6266794310671275367"><i class="fb "></i></span>
+        Secure account verification. If you believe a ban is a mistake,
+        contact the administrator.
+    </footer>
 
-    <p class="chip" id="joke"></p>
-
-    <div class="ask" id="ask" hidden>
-        <p class="ask-q" id="askQ">Want to be unbanned?</p>
-
-        <div class="arena" id="arena">
-            <button class="choice yes" id="yesBtn" type="button">Yes</button>
-            <button class="choice no" id="noBtn" type="button">No</button>
-        </div>
-
-        <p class="taunt" id="taunt" aria-live="polite"></p>
-    </div>
-
-    <button class="btn ok" id="doneBtn" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5.5 12.8l4.2 4.2L18.5 7.5"/>
-        </svg>
-        Close
-    </button>
-
-    <button class="btn retry" id="retryBtn" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20 11a8 8 0 10-2.3 6.1"/>
-            <path d="M20 4v7h-7"/>
-        </svg>
-        Try again
-    </button>
-
-</section>
-
-<div class="tear"></div>
-
-<footer class="pass-foot">
-    <span class="pe" data-id="6071194666718469290">ℹ️</span>
-    Secure account verification. If you believe a ban is a mistake,
-    contact the administrator.
-</footer>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+
 <script>
 "use strict";
 
@@ -686,7 +934,8 @@ function applyTheme() {
         : window.matchMedia &&
           window.matchMedia("(prefers-color-scheme: dark)").matches;
 
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.documentElement.dataset.theme =
+        dark ? "dark" : "light";
 }
 
 applyTheme();
@@ -708,16 +957,54 @@ const DODGES_NEEDED = 5;
 
 const $ = id => document.getElementById(id);
 
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
 const reduceMotion =
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const USER_NAME =
+    (tg && tg.initDataUnsafe && tg.initDataUnsafe.user &&
+     tg.initDataUnsafe.user.first_name) || "";
+
+let isAdminUser = false;
+
 // ==========================================
-// PREMIUM EMOJIS
+// PREMIUM EMOJIS (ZNV CLAN pack)
 // The emoji files come from the backend
 // (/api/emoji/:id). If loading fails, the normal
 // emoji written inside the element stays visible.
 // ==========================================
+
+// [premium emoji ID, color of the small dot shown only if the emoji cannot load]
+const EM = {
+    party:    ["6266905902511559661", ""],
+    eyes:     ["6267186570034419608", ""],
+    ok:       ["6267008582294705964", "ok"],
+    bad:      ["6267262260243076354", "bad"],
+    ban:      ["6264989883241076562", "bad"],
+    warn:     ["6267039884016358504", "warn"],
+    star:     ["6266969287638913443", "warn"],
+    spark:    ["6267118537752450044", "warn"],
+    chat:     ["6266794310671275367", ""],
+    mega:     ["6267129592998270736", ""],
+    arrow:    ["6264699552041801361", ""],
+    check:    ["6267225207560214192", "ok"],
+    wait:     ["6267229004311303657", "warn"],
+    cool:     ["6264546492292273861", ""],
+    laugh:    ["6267086316907795595", "warn"],
+    smile:    ["6266802140396655915", "warn"],
+    fire:     ["6264785189394717307", "bad"],
+    bolt:     ["6267107057304868214", "warn"],
+    shy:      ["6264592461327241791", ""],
+    dizzy:    ["6266950140674708467", ""],
+    sleep:    ["6266898047016375762", ""],
+    cry:      ["6267237615720731788", ""],
+    trophy:   ["6266973397922616654", "warn"],
+    shake:    ["6264720734820505831", "ok"],
+    money:    ["6267068789146260253", "ok"],
+    thought:  ["6266764202950530136", ""]
+};
 
 const EMOJI_CACHE = new Map();
 
@@ -779,6 +1066,7 @@ async function mountPremium(el) {
                 autoplay: true,
                 animationData: JSON.parse(asset.text)
             });
+
         } else if (asset.kind === "video") {
             const video = document.createElement("video");
 
@@ -792,11 +1080,12 @@ async function mountPremium(el) {
             // If the device cannot play it, keep the normal emoji.
             video.addEventListener("error", () => {
                 holder.remove();
-                el.textContent = el.dataset.fallback || "";
+                el.innerHTML = el._fallback || "";
             });
 
             el._video = video;
             holder.appendChild(video);
+
         } else {
             const image = document.createElement("img");
 
@@ -805,11 +1094,12 @@ async function mountPremium(el) {
             holder.appendChild(image);
         }
 
-        el.dataset.fallback = el.textContent;
+        el._fallback = el.innerHTML;
         el.textContent = "";
         el.appendChild(holder);
 
         syncAnimations();
+
     } catch (error) {
         // Keep the normal emoji.
     }
@@ -832,41 +1122,74 @@ function syncAnimations() {
     });
 }
 
+// Creates a premium emoji element.
+function emojiEl(key) {
+    const span = document.createElement("span");
+    const dot = document.createElement("i");
+
+    span.className = "pe";
+    span.dataset.id = EM[key][0];
+
+    dot.className = "fb " + EM[key][1];
+    span.appendChild(dot);
+
+    return span;
+}
+
+// Writes text and puts a premium emoji after it.
+function setRich(el, text, key) {
+    el.textContent = text;
+
+    if (!key || !EM[key]) return;
+
+    el.appendChild(document.createTextNode(" "));
+
+    const span = emojiEl(key);
+
+    el.appendChild(span);
+    mountPremium(span);
+}
+
 document.querySelectorAll(".pe").forEach(mountPremium);
 
 // ==========================================
-// FUNNY TEXTS
+// FUNNY TEXTS  ([text, emoji])
 // ==========================================
 
 const LOADING_LINES = [
-    "Asking Telegram if you are a real human 🤔",
-    "Counting the hamsters that power our server 🐹",
-    "Looking for sneaky second accounts 🕵️",
-    "Polishing your verification badge ✨",
-    "Almost there... probably 😅"
+    ["Asking Telegram if you are a real human", "eyes"],
+    ["Counting the hamsters that power our server", "smile"],
+    ["Looking for sneaky second accounts", "eyes"],
+    ["Polishing your verification badge", "spark"],
+    ["Almost there... probably", "smile"]
 ];
 
 const SUCCESS_LINES = [
-    "Certified human. Beep boop... wait, no beep 🤖",
-    "Your account is now shinier than a new coin 🪙",
-    "Plot twist: that was easy 😎"
+    ["Certified human. Beep boop... wait, no beep", "cool"],
+    ["Your account is now shinier than a new coin", "money"],
+    ["Plot twist: that was easy", "cool"]
 ];
 
 const ERROR_LINES = [
-    "The hamsters tripped over a cable 🐹",
-    "Our server went to get coffee ☕",
-    "Even robots have bad days 🤖"
+    ["The hamsters tripped over a cable", "dizzy"],
+    ["Our server went to get coffee", "sleep"],
+    ["Even robots have bad days", "cry"]
 ];
 
 const WARNING_LINES = [
-    "Wrong door, friend 🚪",
-    "This page is shy outside Telegram 🙈"
+    ["Wrong door, friend", "shy"],
+    ["This page is shy outside Telegram", "shy"]
 ];
 
 const BANNED_LINES = [
-    "Plot twist nobody wanted 🎬",
-    "The ban hammer has spoken 🔨",
-    "Oof. That one hurts 😬"
+    ["Plot twist nobody wanted", "thought"],
+    ["The ban hammer has spoken", "bad"],
+    ["Oof. That one hurts", "cry"]
+];
+
+const JOIN_LINES = [
+    ["One small step before you enter", "mega"],
+    ["Join them all, then press the check button", "arrow"]
 ];
 
 function pick(list) {
@@ -880,11 +1203,16 @@ function startLoadingLines() {
     stopLoadingLines();
 
     loadingIndex = 0;
-    $("joke").textContent = LOADING_LINES[0];
+    setRich($("joke"), LOADING_LINES[0][0], LOADING_LINES[0][1]);
 
     loadingTimer = setInterval(() => {
         loadingIndex = (loadingIndex + 1) % LOADING_LINES.length;
-        $("joke").textContent = LOADING_LINES[loadingIndex];
+
+        setRich(
+            $("joke"),
+            LOADING_LINES[loadingIndex][0],
+            LOADING_LINES[loadingIndex][1]
+        );
     }, 2200);
 }
 
@@ -896,6 +1224,79 @@ function stopLoadingLines() {
 }
 
 // ==========================================
+// MULTI CHECK LIST
+// While the server works, every check spins.
+// When the answer arrives, the real results
+// are shown one by one.
+// ==========================================
+
+const STEPS = [
+    ["telegram", "Checking your Telegram account"],
+    ["device", "Checking multiple accounts"],
+    ["network", "Checking VPN and proxy"],
+    ["channels", "Checking required channels"]
+];
+
+function buildSteps() {
+    const list = $("steps");
+
+    list.innerHTML = "";
+
+    STEPS.forEach(([id, label]) => {
+        const item = document.createElement("li");
+        const text = document.createElement("span");
+        const state = document.createElement("span");
+        const spinner = document.createElement("i");
+
+        item.dataset.id = id;
+        text.className = "lbl";
+        text.textContent = label;
+        state.className = "st";
+        spinner.className = "spin";
+
+        state.appendChild(spinner);
+        item.appendChild(text);
+        item.appendChild(state);
+        list.appendChild(item);
+    });
+
+    list.hidden = false;
+}
+
+async function revealSteps(checks) {
+    for (const check of checks) {
+        const item = document.querySelector(
+            `#steps li[data-id="${check.id}"]`
+        );
+
+        if (!item) continue;
+
+        await sleep(reduceMotion ? 0 : check.ok === null ? 120 : 380);
+
+        const state = item.querySelector(".st");
+
+        state.innerHTML = "";
+
+        if (check.ok === null) {
+            state.textContent = "–";
+            item.className = "skip";
+            continue;
+        }
+
+        const icon = emojiEl(check.ok ? "ok" : "bad");
+
+        state.appendChild(icon);
+        mountPremium(icon);
+
+        item.className = (check.ok ? "ok" : "bad") + " pop";
+
+        if (!check.ok) haptic("error");
+    }
+
+    await sleep(reduceMotion ? 0 : 250);
+}
+
+// ==========================================
 // STATE
 // ==========================================
 
@@ -904,7 +1305,8 @@ const DOT_COLORS = {
     success: "var(--ok)",
     banned: "var(--bad)",
     warning: "var(--warn)",
-    error: "var(--bad)"
+    error: "var(--bad)",
+    join: "var(--accent)"
 };
 
 function setState(state, title, message) {
@@ -916,29 +1318,54 @@ function setState(state, title, message) {
     void stamp.offsetWidth;
     stamp.classList.add("pop");
 
-    $("dot").style.background = DOT_COLORS[state] || DOT_COLORS.loading;
+    $("dot").style.background =
+        DOT_COLORS[state] || DOT_COLORS.loading;
 
     $("title").textContent = title;
     $("message").textContent = message;
 
-    $("doneBtn").style.display = state === "success" ? "flex" : "none";
+    $("doneBtn").style.display =
+        state === "success" ? "flex" : "none";
 
     $("retryBtn").style.display =
-        state === "error" || state === "warning" ? "flex" : "none";
+        state === "error" || state === "warning"
+            ? "flex"
+            : "none";
+
+    $("adminBtn").style.display =
+        state === "success" && isAdminUser && $("adminBox").hidden
+            ? "flex"
+            : "none";
+
+    if (state !== "success") {
+        $("adminBox").hidden = true;
+    }
+
+    $("join").hidden = state !== "join";
+
+    if (state === "warning" || state === "error") {
+        $("steps").hidden = true;
+    }
 
     if (state === "loading") {
         startLoadingLines();
     } else {
         stopLoadingLines();
 
-        const pool = {
+        const lines = {
             success: SUCCESS_LINES,
             error: ERROR_LINES,
             warning: WARNING_LINES,
-            banned: BANNED_LINES
+            banned: BANNED_LINES,
+            join: JOIN_LINES
         }[state];
 
-        $("joke").textContent = pool ? pick(pool) : "";
+        if (lines) {
+            const line = pick(lines);
+            setRich($("joke"), line[0], line[1]);
+        } else {
+            $("joke").textContent = "";
+        }
     }
 
     if (state === "banned") {
@@ -952,6 +1379,209 @@ function setState(state, title, message) {
 }
 
 // ==========================================
+// REQUIRED CHANNELS: JOIN SCREEN
+// ==========================================
+
+function openChannel(link) {
+    try {
+        if (tg && typeof tg.openTelegramLink === "function") {
+            tg.openTelegramLink(link);
+        } else {
+            window.open(link, "_blank");
+        }
+    } catch (error) {
+        window.open(link, "_blank");
+    }
+}
+
+function showJoin(channels) {
+    const box = $("joinList");
+
+    box.innerHTML = "";
+
+    channels.forEach(channel => {
+        const row = document.createElement("div");
+        const title = document.createElement("span");
+
+        row.className = "ch" + (channel.joined ? " joined" : "");
+
+        title.className = "t";
+        title.textContent = channel.title;
+
+        row.appendChild(emojiEl("mega"));
+        row.appendChild(title);
+
+        if (channel.joined) {
+            row.appendChild(emojiEl("check"));
+        } else {
+            const button = document.createElement("button");
+
+            button.type = "button";
+            button.textContent = "Join";
+            button.addEventListener("click", () => {
+                haptic("light");
+                openChannel(channel.link);
+            });
+
+            row.appendChild(button);
+        }
+
+        box.appendChild(row);
+    });
+
+    box.querySelectorAll(".pe").forEach(mountPremium);
+
+    $("checkBtn").style.display = "flex";
+}
+
+// ==========================================
+// ADMIN PANEL: MANAGE REQUIRED CHANNELS
+// Only works for the admin IDs set on the server.
+// ==========================================
+
+async function adminApi(body) {
+    const response = await fetch(`${API_BASE}/api/channels`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "x-init-data": tg ? tg.initData : ""
+        },
+        body: JSON.stringify(body)
+    });
+
+    let data;
+
+    try {
+        data = await response.json();
+    } catch {
+        throw new Error("Invalid response.");
+    }
+
+    if (!response.ok || data.ok !== true) {
+        throw new Error(data.message || "Something went wrong.");
+    }
+
+    return data;
+}
+
+function showFormMessage(text, good) {
+    const el = $("chMsg");
+
+    el.textContent = text;
+    el.className = "formmsg " + (good ? "good" : "problem");
+}
+
+function renderChannels(channels) {
+    const box = $("chList");
+
+    box.innerHTML = "";
+
+    if (!channels.length) {
+        const empty = document.createElement("p");
+
+        empty.className = "muted";
+        empty.style.marginTop = "10px";
+        empty.textContent = "No required channels yet.";
+        box.appendChild(empty);
+        return;
+    }
+
+    channels.forEach(channel => {
+        const row = document.createElement("div");
+        const title = document.createElement("span");
+        const link = document.createElement("small");
+        const remove = document.createElement("button");
+
+        row.className = "ch";
+        title.className = "t";
+        title.textContent = channel.title;
+        link.textContent = channel.link;
+        title.appendChild(link);
+
+        remove.type = "button";
+        remove.className = "rm";
+        remove.textContent = "Remove";
+        remove.addEventListener("click", async () => {
+            remove.disabled = true;
+
+            try {
+                const data = await adminApi({
+                    action: "delete",
+                    id: channel.id
+                });
+
+                renderChannels(data.channels);
+                showFormMessage("Channel removed.", true);
+            } catch (error) {
+                remove.disabled = false;
+                showFormMessage(error.message, false);
+            }
+        });
+
+        row.appendChild(emojiEl("mega"));
+        row.appendChild(title);
+        row.appendChild(remove);
+        box.appendChild(row);
+    });
+
+    box.querySelectorAll(".pe").forEach(mountPremium);
+}
+
+async function openAdmin() {
+    $("adminBox").hidden = false;
+    $("adminBtn").style.display = "none";
+    showFormMessage("", true);
+
+    try {
+        const data = await adminApi({ action: "list" });
+        renderChannels(data.channels);
+    } catch (error) {
+        showFormMessage(error.message, false);
+    }
+
+    syncAnimations();
+}
+
+$("adminBtn").addEventListener("click", openAdmin);
+
+$("chBack").addEventListener("click", () => {
+    $("adminBox").hidden = true;
+    $("adminBtn").style.display = "flex";
+});
+
+$("chAdd").addEventListener("click", async () => {
+    const button = $("chAdd");
+
+    button.disabled = true;
+    showFormMessage("Checking the channel...", true);
+
+    try {
+        const data = await adminApi({
+            action: "add",
+            title: $("chTitle").value,
+            link: $("chLink").value,
+            chat_id: $("chId").value
+        });
+
+        renderChannels(data.channels);
+
+        $("chTitle").value = "";
+        $("chLink").value = "";
+        $("chId").value = "";
+
+        showFormMessage("Channel added.", true);
+        haptic("success");
+
+    } catch (error) {
+        showFormMessage(error.message, false);
+        haptic("error");
+
+    } finally {
+        button.disabled = false;
+    }
+});
+
+// ==========================================
 // BAN QUESTION: THE RUNAWAY "YES" BUTTON
 // It escapes a few times (just an animation),
 // then it can be caught and really unbans.
@@ -962,16 +1592,16 @@ const yesBtn = $("yesBtn");
 const noBtn = $("noBtn");
 
 const TAUNTS = [
-    "Nice try 😏",
-    "Too slow! 🐢",
-    "Catch me if you can 🏃",
-    "Skill issue 😎",
-    "It is faster than your Wi-Fi 📶",
-    "The button has trust issues 😂",
-    "Almost... not really 🤏",
-    "Is that all you got? 💪",
-    "Boing! 🦘",
-    "You blinked. I moved 👀"
+    ["Nice try", "cool"],
+    ["Too slow!", "wait"],
+    ["Catch me if you can", "bolt"],
+    ["Skill issue", "cool"],
+    ["It is faster than your Wi-Fi", "bolt"],
+    ["The button has trust issues", "laugh"],
+    ["Almost... not really", "shy"],
+    ["Is that all you got?", "fire"],
+    ["Boing!", "bolt"],
+    ["You blinked. I moved", "eyes"]
 ];
 
 let dodges = 0;
@@ -987,7 +1617,7 @@ function resetAsk() {
     unbanning = false;
 
     $("askQ").textContent = "Want to be unbanned?";
-    $("taunt").textContent = "Go on, press Yes. We dare you 😏";
+    setRich($("taunt"), "Go on, press Yes. We dare you", "cool");
 
     arena.style.display = "";
 
@@ -1021,10 +1651,9 @@ function placeYes(pointerX, pointerY) {
         const centerX = x + width / 2;
         const centerY = y + height / 2;
 
-        const distance =
-            pointerX === null
-                ? 200
-                : Math.hypot(centerX - pointerX, centerY - pointerY);
+        const distance = pointerX === null
+            ? 200
+            : Math.hypot(centerX - pointerX, centerY - pointerY);
 
         const overlap =
             x < noX + no.width + 8 &&
@@ -1045,10 +1674,10 @@ function placeYes(pointerX, pointerY) {
 }
 
 function showTaunt() {
-    let text;
+    let taunt;
 
     if (dodges === 1) {
-        text = "Whoa! The button moved 😳";
+        taunt = ["Whoa! The button moved", "shy"];
     } else {
         let index;
 
@@ -1057,10 +1686,10 @@ function showTaunt() {
         } while (index === lastTaunt);
 
         lastTaunt = index;
-        text = TAUNTS[index];
+        taunt = TAUNTS[index];
     }
 
-    $("taunt").textContent = `${text}  (escaped ${dodges}×)`;
+    setRich($("taunt"), `${taunt[0]}  (escaped ${dodges}×)`, taunt[1]);
 }
 
 function becomeCatchable() {
@@ -1073,7 +1702,11 @@ function becomeCatchable() {
     yesBtn.classList.remove("hop");
     yesBtn.classList.add("caught");
 
-    $("taunt").textContent = "Okay okay, you earned it 🏆 Now press Yes!";
+    setRich(
+        $("taunt"),
+        "Okay okay, you earned it. Now press Yes!",
+        "trophy"
+    );
 
     haptic("success");
 }
@@ -1117,16 +1750,12 @@ function dodge(event) {
     yesBtn.addEventListener(name, dodge);
 });
 
-yesBtn.addEventListener(
-    "touchstart",
-    event => {
-        if (caught || unbanning) return;
+yesBtn.addEventListener("touchstart", event => {
+    if (caught || unbanning) return;
 
-        event.preventDefault();
-        dodge(event.touches && event.touches[0]);
-    },
-    { passive: false }
-);
+    event.preventDefault();
+    dodge(event.touches && event.touches[0]);
+}, { passive: false });
 
 yesBtn.addEventListener("focus", () => dodge());
 
@@ -1145,7 +1774,7 @@ yesBtn.addEventListener("click", event => {
 noBtn.addEventListener("click", () => {
     if (unbanning) return;
 
-    $("askQ").textContent = "Respect. 🫡";
+    setRich($("askQ"), "Respect.", "shake");
     $("taunt").textContent =
         "You stay banned. If it is a mistake, contact the administrator.";
 
@@ -1172,7 +1801,7 @@ async function unbanSelf() {
     unbanning = true;
     yesBtn.disabled = true;
 
-    $("taunt").textContent = "Unbanning you... 🔓";
+    setRich($("taunt"), "Unbanning you...", "wait");
 
     try {
         if (!tg || !tg.initData) {
@@ -1183,7 +1812,10 @@ async function unbanSelf() {
         }
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 15000);
+        const timeoutId = setTimeout(
+            () => controller.abort(),
+            15000
+        );
 
         let response;
 
@@ -1220,7 +1852,7 @@ async function unbanSelf() {
         }
 
         if (data.status === "admin_ban") {
-            $("askQ").textContent = "Sorry 😔";
+            setRich($("askQ"), "Sorry", "cry");
             $("taunt").textContent =
                 data.message ||
                 "This ban was set by an administrator. Please contact the administrator.";
@@ -1234,6 +1866,7 @@ async function unbanSelf() {
             data.message || "Could not unban you. Please try again.";
 
         yesBtn.disabled = false;
+
     } catch (error) {
         console.error("Unban error:", error);
 
@@ -1243,6 +1876,7 @@ async function unbanSelf() {
                 : "Connection problem. Try again.";
 
         yesBtn.disabled = false;
+
     } finally {
         unbanning = false;
     }
@@ -1262,12 +1896,18 @@ function confetti() {
 
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
 
-    const width = (canvas.width = window.innerWidth * ratio);
-    const height = (canvas.height = window.innerHeight * ratio);
+    const width = canvas.width = window.innerWidth * ratio;
+    const height = canvas.height = window.innerHeight * ratio;
 
     canvas.style.display = "block";
 
-    const colors = ["#4fd08f", "#4cb8d9", "#f0b440", "#ff7a73", "#b58cff"];
+    const colors = [
+        "#4fd08f",
+        "#4cb8d9",
+        "#f0b440",
+        "#ff7a73",
+        "#b58cff"
+    ];
 
     const pieces = Array.from({ length: 90 }, () => ({
         x: Math.random() * width,
@@ -1343,7 +1983,8 @@ function getDeviceId() {
         // The server must not assume this is a stable device identity.
         return window.crypto?.randomUUID
             ? window.crypto.randomUUID()
-            : Date.now().toString(36) + Math.random().toString(36).slice(2);
+            : Date.now().toString(36) +
+              Math.random().toString(36).slice(2);
     }
 }
 
@@ -1367,17 +2008,28 @@ function closeApp() {
 
 let busy = false;
 
+function welcomeTitle(returning) {
+    const name = USER_NAME ? `, ${USER_NAME}` : "";
+
+    return returning ? `Welcome back${name}!` : `Welcome${name}!`;
+}
+
 async function verify() {
     if (busy) return;
 
     busy = true;
     $("retryBtn").disabled = true;
+    $("checkBtn").disabled = true;
+    $("adminBox").hidden = true;
 
+    // Animation while the checks run.
     setState(
         "loading",
         "Checking your account",
         "Please wait while we securely check your account."
     );
+
+    buildSteps();
 
     try {
         if (!tg || !tg.initData) {
@@ -1390,7 +2042,10 @@ async function verify() {
         }
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 15000);
+        const timeoutId = setTimeout(
+            () => controller.abort(),
+            15000
+        );
 
         let response;
 
@@ -1416,21 +2071,61 @@ async function verify() {
             throw new Error("The server returned an invalid response.");
         }
 
+        // Show the real results of every check, one by one.
+        if (Array.isArray(data.checks)) {
+            await revealSteps(data.checks);
+        } else {
+            $("steps").hidden = true;
+        }
+
+        isAdminUser = data.is_admin === true;
+
         // --------------------------------------
         // SUCCESS
         // --------------------------------------
 
-        if (response.ok && data.ok === true && data.status === "verified") {
+        if (response.ok &&
+            data.ok === true &&
+            data.status === "verified") {
+
+            // Not banned: the user sees "Welcome".
             setState(
                 "success",
-                "You are verified!",
-                "Your account has been verified."
+                welcomeTitle(data.returning === true),
+                isAdminUser
+                    ? "Your account is verified. As an admin you can manage the required channels."
+                    : data.returning === true
+                        ? "Good to see you again. Check the bot chat to continue."
+                        : "Your account is verified. Check the bot chat to continue."
             );
 
             confetti();
             haptic("success");
 
-            setTimeout(closeApp, 2200);
+            // Close automatically; the bot already sent the message.
+            // Admins stay so they can manage the channels.
+            if (!isAdminUser) {
+                setTimeout(closeApp, 2200);
+            }
+
+            return;
+        }
+
+        // --------------------------------------
+        // MUST JOIN CHANNELS
+        // --------------------------------------
+
+        if (data.status === "join") {
+            showJoin(Array.isArray(data.channels) ? data.channels : []);
+
+            setState(
+                "join",
+                "Join our channels",
+                data.message ||
+                "Join all the channels below, then press the check button."
+            );
+
+            haptic("light");
             return;
         }
 
@@ -1439,11 +2134,15 @@ async function verify() {
         // --------------------------------------
 
         if (data.status === "banned") {
+            // Banned: "You are banned" here, and the same message in the bot chat.
             setState(
                 "banned",
                 "You are banned",
-                data.message ||
-                    "Your account is permanently banned. Contact the administrator if you believe this is a mistake."
+                (data.message ||
+                "Your account is permanently banned. Contact the administrator if you believe this is a mistake.") +
+                (data.notified === true
+                    ? " We also sent you a message in the bot chat."
+                    : "")
             );
 
             haptic("error");
@@ -1459,7 +2158,7 @@ async function verify() {
                 "error",
                 "Access denied",
                 data.message ||
-                    "The server could not authorize this verification."
+                "The server could not authorize this verification."
             );
 
             return;
@@ -1469,8 +2168,9 @@ async function verify() {
             "error",
             "Verification failed",
             data.message ||
-                "We could not complete verification. Please try again."
+            "We could not complete verification. Please try again."
         );
+
     } catch (error) {
         console.error("Verification error:", error);
 
@@ -1483,9 +2183,11 @@ async function verify() {
                 ? "The server took too long to respond. Please try again."
                 : "Could not reach the verification server. Check your connection and try again."
         );
+
     } finally {
         busy = false;
         $("retryBtn").disabled = false;
+        $("checkBtn").disabled = false;
     }
 }
 
@@ -1494,17 +2196,12 @@ async function verify() {
 // ==========================================
 
 $("retryBtn").addEventListener("click", verify);
+$("checkBtn").addEventListener("click", verify);
 $("doneBtn").addEventListener("click", closeApp);
 
 // ==========================================
 // START
 // ==========================================
-
-setState(
-    "loading",
-    "Checking your account",
-    "Please wait while we securely check your account."
-);
 
 verify();
 </script>
