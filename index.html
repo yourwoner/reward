@@ -72,6 +72,12 @@ nav button{border-radius:20px}
 .ico .pe,nav .pe{width:26px;height:26px}
 .pe svg:not([viewBox="0 0 24 24"]){fill:initial;stroke:none;stroke-width:1}
 .slot{width:34px;font-size:22px;display:grid;place-items:center}
+.ico,.ico.g1,.ico.g2,.ico.g3,.ico.g4,.ico.g5,.ico.g6{background:none;box-shadow:none}
+.ico:empty,.slot:empty{display:none}
+.ico .pe{width:34px;height:34px}
+nav button{position:relative;min-width:0}
+.badge{position:absolute;top:2px;right:8px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font:800 11px/18px inherit;font-style:normal}
+.logo{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none}
 </style></head><body>
 <div class="wrap" id="app"></div><div id="ov"></div><div id="toast"></div><nav id="nav"></nav>
 <script>
@@ -89,8 +95,7 @@ x:'<path d="M6 6l12 12M18 6L6 18"/>',ad:'<path d="M3 11v2a1 1 0 0 0 1 1h3l7 4V6L
 set:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
 out:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',inbox:'<path d="M4 13l2-8h12l2 8v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 13h5a3 3 0 0 0 6 0h5"/>'};
 let E={};
-const svg=n=>`<svg viewBox="0 0 24 24">${P[n]||''}</svg>`;
-const ic=n=>E[n]?`<span class="pe" data-e="${E[n]}" data-n="${n}">${svg(n)}</span>`:svg(n);
+const ic=n=>E[n]?`<span class="pe" data-e="${E[n]}"></span>`:'';
 const EC={};
 const lottieLib=()=>window.lottieP||(window.lottieP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)}));
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -116,7 +121,7 @@ const ref=String(new URLSearchParams(location.search).get('ref')||(tg.initDataUn
 async function api(p,m='GET',b){
   const r=await fetch('/api/'+p,{method:m,headers:{'Content-Type':'application/json','x-init':tg.initData,'x-ref':ref},body:b?JSON.stringify(b):undefined});
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'Something went wrong');e.maint=!!j.maintenance;if(j.banned){E=j.emojis||{};showBan(j.error)}throw e}return j}
-function showBan(m){$('#nav').innerHTML='';$('#app').innerHTML=`<div class="center"><div><span class="ico g6 big">${ic(E.ban?'ban':'x')}</span><h2 style="justify-content:center;margin:0 0 8px">You are banned</h2><p class="mut">${esc(m)}</p></div></div>`}
+function showBan(m){$('#nav').innerHTML='';$('#app').innerHTML=`<div class="center"><div><span class="ico g6 big">${ic('ban')}</span><h2 style="justify-content:center;margin:0 0 8px">You are banned</h2><p class="mut">${esc(m)}</p></div></div>`}
 function showMaint(m){$('#nav').innerHTML='';$('#app').innerHTML=`<div class="center"><div><span class="ico g4" style="width:64px;height:64px;margin:0 auto 16px">${ic('set')}</span><h2 style="justify-content:center;margin:0 0 8px">Under maintenance</h2><p class="mut">${esc(m)}</p><button onclick="location.reload()">Try again</button></div></div>`}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',2800)}
 const run=async f=>{try{await f()}catch(e){if(document.querySelector('.ico.big'))return;e.maint?showMaint(e.message):toast(e.message)}};
@@ -127,10 +132,11 @@ let S={},A=null,PR=null,tab='home',first=true;
 
 async function load(){S=await api('home');E=S.emojis||{};if(tab==='admin')A=await api('admin/data');if(tab==='profile')PR=await api('profile');render();
   if(first&&tab==='home'){first=false;const e=$('.hero .n');if(e){const to=S.points,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/700);e.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)}}}
+const open_tasks=()=>(S.tasks||[]).filter(t=>!t.done&&!t.mine).length;
 function render(){
   document.querySelectorAll('.pe').forEach(e=>e.anim&&e.anim.destroy());
-  $('#nav').innerHTML=[['home','Home','home'],['tasks','Tasks','tasks'],['profile','Profile','user'],...(S.admin?[['admin','Admin','shield']]:[])].map(([k,l,i])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';run(load)">${ic(i)}${l}</button>`).join('');
-  $('#app').innerHTML=tab==='home'?home():tab==='tasks'?tasks():tab==='profile'?profile():admin();scrollTo(0,0)}
+  $('#nav').innerHTML=[['home','Home','home'],['tasks','Tasks','tasks'],['profile','Profile','user'],['invite','Invite','users'],...(S.admin?[['admin','Admin','shield']]:[])].map(([k,l,i])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';run(load)">${ic(i)}${l}${k==='tasks'&&open_tasks()?`<em class="badge">${open_tasks()}</em>`:''}</button>`).join('');
+  $('#app').innerHTML=tab==='home'?home():tab==='tasks'?tasks():tab==='invite'?invite():tab==='profile'?profile():admin();scrollTo(0,0)}
 const medal=i=>i<3&&E['medal'+(i+1)]?ic('medal'+(i+1)):'#'+(i+1);
 const board=(t,i,g,rows,val)=>`<h2>${tile(i,g)} ${t}</h2>`+(rows.length?`<div class="card" style="padding:4px 14px">`+rows.map((u,k)=>`<div class="row" style="padding:11px 0;${k?'border-top:1px solid var(--line)':''}"><div class="head"><b style="min-width:34px">${medal(k)}</b><b>${esc(u.name||'User')}${String(u.id)===String(S.me)?' (you)':''}</b></div><span class="pill">${val(u)}</span></div>`).join('')+`</div>`:`<div class="empty">${tile(i,g)}No one yet.<br>Be the first!</div>`);
 function checkin(){const c=S.checkin;if(!c)return '';const pts=n=>c.base+(Math.min(n,c.max)-1)*c.step;
@@ -151,7 +157,6 @@ ${S.maintenance?`<div class="card" style="border-color:var(--red)"><b>Maintenanc
 <div class="hero"><small>${ic('star')} Your points</small><div class="n">${S.points}</div>${S.ad_pending?`<button class="w" onclick="run(collectAd)">${ic('star')} Collect 1 point</button> <button style="background:#ffffff33;color:#fff" onclick="run(watch)">${ic('play')} Open ad again</button>`:`<button class="w" onclick="run(watch)">${ic('play')} Watch an ad, get 1 point</button>`}
 <div style="position:relative;z-index:1;margin-top:12px;font-size:12px;opacity:.9">Ads today: ${S.ads_today} / ${S.ad_limit}</div></div>
 ${checkin()}
-${promoCard()}
 <h2>${tile('gift','g2')} Rewards</h2>
 ${(S.rewards||[]).length?(S.rewards||[]).map((r,i)=>{const mi=r.min_invites||0,np=Math.max(0,r.cost-S.points),ni=Math.max(0,mi-S.invites),ok=!np&&!ni,pc=Math.min(100,S.points/r.cost*100),pi=mi?Math.min(100,S.invites/mi*100):100;
 const lbl=ok?ic('gift')+' Claim reward':[np?np+' more points':'',ni?ni+' more invites':''].filter(Boolean).join(' + ')+' needed';
@@ -163,19 +168,32 @@ ${mi?`<div class="mut">Invites ${Math.min(S.invites,mi)} / ${mi}</div><div class
 <button class="full ${ok?'ok':'soft'}" ${ok?'':'disabled'} onclick="run(()=>claim(${r.id}))">${lbl}</button></div>`}).join('')
 :`<div class="empty">${tile('gift','g2')}No rewards yet.<br>Check back soon.</div>`}
 ${board('Top points','star','g4',S.top_points||[],u=>u.points+' pts')}`}
-function tasks(){
+function invite(){
   const link=`https://t.me/${S.bot}?start=ref_${S.me}`;
-  return `<div class="card invite"><div class="head">${tile('users','g6').replace('g6','')} <div><b style="font-size:17px">Invite friends</b><div class="mut">Earn ${S.invite_points} points for every friend who joins with your link.<br>You invited <b>${S.invites}</b> friend(s) so far.</div></div></div>
-<div class="row" style="margin-top:14px"><button class="w full" onclick="tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent('${link}'))">${ic('share')} Share</button>
+  return `<div class="card invite"><div class="head">${tile('users','g6')}<div><b style="font-size:17px">Invite friends</b><div class="mut">Earn ${S.invite_points} points for every friend who joins with your link.<br>You invited <b>${S.invites}</b> so far.</div></div></div>
+<div class="mut" style="word-break:break-all;margin-top:12px">${link}</div>
+<div class="row" style="margin-top:12px"><button class="w full" onclick="tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent('${link}'))">${ic('share')} Share</button>
 <button class="w full" onclick="navigator.clipboard.writeText('${link}').then(()=>toast('Link copied'))">${ic('copy')} Copy</button></div></div>
-${board('Top inviters','users','g3',S.top_invites||[],u=>u.invites+' invites')}
+${board('Top inviters','users','g3',(S.top_invites||[]).slice(0,3),u=>u.invites+' invites')}`}
+let AT={step:0,name:''};
+function addBox(){const u=S.user_task;
+  if(S.points<u.min)return `<div class="card"><button class="full soft" disabled>${ic('plus')} Add task</button><div class="mut" style="margin-top:8px">You need ${u.min}+ points to add your own task.</div></div>`;
+  if(!AT.step)return `<div class="card"><button class="full" onclick="AT.step=1;render()">${ic('plus')} Add task</button></div>`;
+  return `<div class="card">${AT.step===1?`<label>Channel or group username</label><input id="un" placeholder="@mychannel" value="${esc(AT.name)}"><button class="full" onclick="nextTask()">Next</button>`
+  :`<b>Make @${esc(S.bot)} an admin</b><div class="mut" style="margin:6px 0 12px">Add the bot as admin in ${esc(AT.name)}, then tap the button below. You must be an admin there too.</div><button class="full ok" onclick="run(createTask)">${ic('check')} I added it</button>`}
+<button class="soft full" style="margin-top:8px" onclick="AT={step:0,name:''};render()">Cancel</button></div>`}
+function nextTask(){const n=v('un').trim().replace(/^https?:\/\/t\.me\/|^@/,'');if(!/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(n))return toast('Enter a valid username');AT={step:2,name:'@'+n};render()}
+async function createTask(){await api('mytask','POST',{username:AT.name});AT={step:0,name:''};toast('Task added');await load()}
+const removeTask=id=>run(async()=>{await api('mytask/'+id,'DELETE');await load()});
+function taskCard(t){const join=t.type==='join';
+  const logo=t.image_id?`<img class="logo" src="/img/${t.image_id}" alt="">`:tile(join?'send':'bot','g5');
+  return `<div class="card ${t.done?'done':''}"><div class="head">${logo}<div style="flex:1;min-width:0"><b>${esc(t.title)}</b>${join&&t.channel&&t.channel!==t.title?`<div class="mut">${esc(t.channel)}</div>`:''}<div class="mut">${esc(t.body||'')}</div></div><span class="pill">+${t.points}</span></div>
+<div class="row" style="margin-top:12px">${t.mine?`<span class="mut">Your task</span><button class="bad" onclick="removeTask(${t.id})">${ic('trash')||'Delete'}</button>`:t.done?`<span class="st approved">${ic('check')} Completed</span>`:`<button class="soft full" onclick="open('${esc(t.link)}')">${ic('out')} ${join?'Join':'Open bot'}</button>
+<button class="full" onclick="run(()=>doTask(${t.id}))">${ic('check')} ${join?'Verify':'I did it'}</button>`}</div></div>`}
+function tasks(){return `${addBox()}
 <h2>${tile('tasks','g1')} Tasks</h2>
-${(S.tasks||[]).length?(S.tasks||[]).map((t,i)=>`<div class="card ${t.done?'done':''}">${t.image_id?img(t.image_id):''}
-<div class="head">${tile(t.type==='join'?'send':'bot',t.type==='join'?'g5':'g1')}<div style="flex:1"><b>${esc(t.title)}</b><div class="mut">${esc(t.body)}</div></div><span class="pill">${ic('star')}${t.points}</span></div>
-<div class="row" style="margin-top:12px">${t.done?`<span class="st approved" style="display:inline-flex;gap:4px;align-items:center">${ic('check').replace('<svg','<svg width=14 height=14')} Completed</span>`:`
-<button class="soft full" onclick="open('${esc(t.link)}')">${ic('out')} ${t.type==='join'?'Join channel':'Open bot'}</button>
-<button class="full" onclick="run(()=>doTask(${t.id}))">${ic('check')} ${t.type==='join'?'Verify':'I did it'}</button>`}</div></div>`).join('')
-:`<div class="empty">${tile('tasks','g1')}No tasks yet.<br>Check back soon.</div>`}`}
+${(S.tasks||[]).length?S.tasks.map(taskCard).join(''):`<div class="empty">No tasks yet.<br>Check back soon.</div>`}
+${promoCard()}`}
 function profile(){if(!PR)return '<p class="mut">Loading...</p>';const p=PR,uu=(tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};
   const row=(k,v)=>`<div class="row" style="padding:10px 0;border-top:1px solid var(--line)"><span class="mut">${k}</span><b>${v}</b></div>`;
   const link=`https://t.me/${S.bot}?start=ref_${S.me}`;
@@ -185,9 +203,6 @@ function profile(){if(!PR)return '<p class="mut">Loading...</p>';const p=PR,uu=(
 <div class="row" style="gap:10px;margin-bottom:12px">${stat(p.points,'Points','g4','star')}${stat(p.invites,'Invites','g3','users')}</div>
 <div class="card" style="padding:4px 14px">${row('Name',esc(p.name))}${row('Username',p.username?'@'+esc(p.username):'-')}${row('Telegram ID',esc(p.id))}${row('Joined',new Date(p.created_at).toLocaleDateString())}
 ${row('Points rank','#'+p.rank_points)}${row('Invites rank',p.invites?'#'+p.rank_invites:'-')}${row('Ads today',p.ads_today+' / '+S.ad_limit)}${row('Ads watched (total)',p.ads_total)}${row('Tasks completed',p.tasks_done)}${row('Invited by',p.invited_by_name?esc(p.invited_by_name):'-')}</div>
-<div class="card invite"><b>My invite link</b><div class="mut" style="word-break:break-all;margin:6px 0 12px">${link}</div>
-<div class="row"><button class="w full" onclick="tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent('${link}'))">${ic('share')} Share</button>
-<button class="w full" onclick="navigator.clipboard.writeText('${link}').then(()=>toast('Link copied'))">${ic('copy')} Copy</button></div></div>
 <h2>${tile('inbox','g4')} My claims</h2>${(p.claims||[]).length?p.claims.map(c=>`<div class="card"><div class="row"><b>${esc(c.title)}</b><span class="pill">${ic('star')}${c.cost}</span></div><div class="row" style="margin-top:8px"><span class="mut">Sent to admin</span><span class="mut">${new Date(c.created_at).toLocaleDateString()}</span></div></div>`).join(''):`<div class="empty">${tile('inbox','g4')}No claims yet.</div>`}`}
 async function claim(id){await api('reward/'+id+'/claim','POST');await load();contact()}
 function contact(){const o=$('#ov');o.style.display='block';
@@ -214,8 +229,8 @@ const del=(k,id)=>run(async()=>{await api('admin/'+k+'/'+id,'DELETE');await load
 const add=(k,body)=>run(async()=>{await api('admin/'+k,'POST',body);toast('Saved');await load()});
 const addReward=()=>run(async()=>add('reward',{title:v('rt'),body:v('rb'),cost:v('rc'),min_invites:v('rm'),image_id:await upImg('ri')}));
 const addTask=()=>run(async()=>add('task',{type:v('tk'),title:v('tt'),body:v('tb'),channel:v('tch'),link:v('tl'),points:v('tp'),image_id:await upImg('ti')}));
-const saveSet=()=>add('settings',{ad_seconds:v('s1'),invite_points:v('s2'),daily_ad_limit:v('s3'),ad_confirm:v('s4'),checkin_base:v('s5'),checkin_step:v('s6'),checkin_max:v('s7'),maintenance:v('s8'),maintenance_msg:v('mmsg')});
-const SLOTS=[['home','Home'],['tasks','Tasks'],['user','Profile'],['shield','Admin'],['star','Points'],['gift','Reward'],['users','Invites'],['play','Watch ad'],['send','Send'],['check','Done'],['fire','Streak'],['inbox','Claims'],['set','Settings'],['ban','Banned'],['medal1','1st place'],['medal2','2nd place'],['medal3','3rd place']];
+const saveSet=()=>add('settings',{ad_seconds:v('s1'),invite_points:v('s2'),daily_ad_limit:v('s3'),ad_confirm:v('s4'),checkin_base:v('s5'),checkin_step:v('s6'),checkin_max:v('s7'),maintenance:v('s8'),user_task_min:v('u1'),user_task_points:v('u2'),user_task_limit:v('u3'),maintenance_msg:v('mmsg')});
+const SLOTS=[['home','Home'],['tasks','Tasks'],['user','Profile'],['shield','Admin'],['star','Points'],['gift','Reward'],['users','Invites'],['play','Watch ad'],['send','Send'],['check','Done'],['fire','Streak'],['inbox','Claims'],['set','Settings'],['ban','Banned'],['medal1','1st place'],['medal2','2nd place'],['medal3','3rd place'],['bot','Bot task'],['share','Share'],['copy','Copy'],['plus','Add'],['trash','Delete'],['out','Open link'],['x','Close']];
 async function saveEmoji(){const emojis={};SLOTS.forEach(([k])=>emojis[k]=v('e_'+k).trim());await api('admin/settings','POST',{emojis});toast('Saved');await load()}
 const addPromo=()=>run(async()=>{const r=await api('admin/promo','POST',{code:v('pcode'),points:v('ppts'),max_uses:v('pmax'),hours:v('phrs')});toast('Code created: '+r.code);await load()});
 const askYes=m=>new Promise(r=>tg.showConfirm?tg.showConfirm(m,r):r(confirm(m)));
@@ -226,7 +241,7 @@ async function sendBroadcast(){const text=v('bt').trim();if(!text)throw new Erro
     st.textContent='Sending... '+(Number(b.sent)+Number(b.failed))+' / '+b.total;
     if(b.status==='done'){st.textContent='Done. Sent '+b.sent+', failed '+b.failed+' (failed = users who blocked the bot or never started it)';await load();break}
     await new Promise(z=>setTimeout(z,(b.wait||1)*1000))}}
-const list=(k,a,g,i)=>a.map(x=>`<div class="card row" style="padding:10px 12px">${tile(i,g)}<span style="flex:1;font-weight:700">${esc(x.title)}</span><button class="bad" onclick="del('${k}',${x.id})">${ic('trash')}</button></div>`).join('');
+const list=(k,a,g,i)=>a.map(x=>`<div class="card row" style="padding:10px 12px">${tile(i,g)}<span style="flex:1;font-weight:700">${esc(x.title)}</span><button class="bad" onclick="del('${k}',${x.id})">${ic('trash')||'Delete'}</button></div>`).join('');
 function tkChange(){const j=v('tk')==='join';$('#tchw').style.display=j?'block':'none';$('#tlw').style.display=j?'none':'block'}
 const stat=(n,l,g,i)=>`<div class="card head" style="flex:1;margin:0">${tile(i,g)}<div><b style="font-size:20px">${n}</b><div class="mut">${l}</div></div></div>`;
 function admin(){if(!A)return '<p class="mut">Loading...</p>';const s=A.settings;return `
@@ -248,14 +263,15 @@ ${(A.broadcasts||[]).map(b=>`<div class="mut" style="margin-top:6px">${new Date(
 <label>Points</label><input id="ppts" type="number" min="1" value="10"><label>Max uses (0 = unlimited)</label><input id="pmax" type="number" min="0" value="0">
 <label>Expires after hours (0 = never)</label><input id="phrs" type="number" min="0" value="0"><button class="full" onclick="addPromo()">${ic('plus')} Create code</button></div>
 ${(A.promos||[]).map(p=>`<div class="card row" style="padding:10px 12px"><div style="flex:1"><b>${esc(p.code)}</b><div class="mut">+${p.points} pts · used ${p.used}${p.max_uses?' / '+p.max_uses:''}${p.expires_at?' · expires '+new Date(p.expires_at).toLocaleString():''}</div></div>
-<button onclick="navigator.clipboard.writeText('${esc(p.code)}').then(()=>toast('Copied'))">${ic('copy')}</button><button class="bad" onclick="del('promo',${p.id})">${ic('trash')}</button></div>`).join('')}
-<h2>${tile('star','g1')} Premium emoji</h2><div class="card"><div class="mut">Send /emojiid with a premium emoji to the bot, then paste the number here. Empty = simple icon.</div>
+<button onclick="navigator.clipboard.writeText('${esc(p.code)}').then(()=>toast('Copied'))">${ic('copy')||'Copy'}</button><button class="bad" onclick="del('promo',${p.id})">${ic('trash')||'Delete'}</button></div>`).join('')}
+<h2>${tile('star','g1')} Premium emoji</h2><div class="card"><div class="mut">Send /emojiid with a premium emoji to the bot, then paste the number here. Empty = no icon.</div>
 ${SLOTS.map(([k,l])=>`<div class="row" style="margin-top:8px"><span class="slot">${ic(k)}</span><span style="width:92px" class="mut">${l}</span><input id="e_${k}" inputmode="numeric" value="${esc(E[k]||'')}" style="flex:1;margin:0;min-width:0"></div>`).join('')}
 <button class="full ok" style="margin-top:14px" onclick="run(saveEmoji)">${ic('check')} Save emoji</button></div>
 <h2>${tile('set','g3')} Settings</h2><div class="card"><label>Seconds to watch an ad</label><input id="s1" type="number" value="${s.ad_seconds}">
 <label>Points for each invited friend</label><input id="s2" type="number" value="${s.invite_points}">
 <label>Max ads per user per day</label><input id="s3" type="number" value="${s.daily_ad_limit}"><label>Require ad confirmation from the bot (1 = yes, 0 = no)</label><input id="s4" type="number" min="0" max="1" value="${s.ad_confirm}"><label>Check-in: points for day 1</label><input id="s5" type="number" value="${s.checkin_base}"><label>Check-in: extra points for each next day</label><input id="s6" type="number" value="${s.checkin_step}">
 <label>Check-in: bonus stops growing after day</label><input id="s7" type="number" min="1" value="${s.checkin_max}">
+<label>Points needed to add a task</label><input id="u1" type="number" value="${s.user_task_min}"><label>Points per join for user tasks</label><input id="u2" type="number" value="${s.user_task_points}"><label>Active tasks per user</label><input id="u3" type="number" value="${s.user_task_limit}">
 <label>Maintenance mode</label><select id="s8"><option value="0" ${s.maintenance?'':'selected'}>Off</option><option value="1" ${s.maintenance?'selected':''}>ON - users see the message below</option></select>
 <label>Maintenance message</label><textarea id="mmsg" rows="3">${esc(s.maintenance_msg)}</textarea>
 <button class="full ok" onclick="saveSet()">${ic('check')} Save settings</button></div>`}
