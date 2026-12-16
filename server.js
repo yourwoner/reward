@@ -6,17 +6,37 @@ const { Pool } = require("pg");
 const app = express();
 app.use(express.json({ limit: "1mb" }));
 
-const VERSION = "welcome-v4";
+const VERSION = "welcome-v5";
 
 // ==========================================
 // CORS
 // ==========================================
 
-const ALLOWED_ORIGIN =
-    "https://abdulselamahemade608-prog.github.io";
+// Web addresses (without the path) that may call this backend.
+// Add more in the ALLOWED_ORIGIN environment variable,
+// separated by commas.
+const ALLOWED_ORIGINS = Array.from(
+    new Set(
+        [
+            "https://abdulselamahemade608-prog.github.io",
+            "https://yourwoner.github.io"
+        ].concat(
+            String(process.env.ALLOWED_ORIGIN || "")
+                .split(",")
+                .map(value => value.trim().replace(/\/+$/, ""))
+                .filter(Boolean)
+        )
+    )
+);
 
 app.use((req, res, next) => {
-    res.header("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
+    const origin = req.headers.origin;
+
+    if (origin && ALLOWED_ORIGINS.includes(origin)) {
+        res.header("Access-Control-Allow-Origin", origin);
+        res.header("Vary", "Origin");
+    }
+
     res.header("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
     res.header(
         "Access-Control-Allow-Headers",
@@ -52,7 +72,7 @@ const ADMIN_IDS = Array.from(
 
 const MINI_APP_URL =
     process.env.MINI_APP_URL ||
-    "https://abdulselamahemade608-prog.github.io/Telebot/";
+    "https://yourwoner.github.io/reward/";
 
 const pool = DATABASE_URL
     ? new Pool({
