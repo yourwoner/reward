@@ -267,12 +267,12 @@ app.all('/api/bot/start', botAuth, wrap(async (req, res) => {
 app.all('/api/bot/ad', botAuth, wrap(async (req, res) => {
   const b = botData(req), id = Number(b.user_id), token = String(b.token || '').replace(/^ad_/, '');
   if (!id || !token) return fail(res, 'user_id and token are required');
-  // collect=1: the bot's /ad_done already checked the ad was watched, so confirm AND give the points here, once.
+  // collect=1: gives the points ONLY if /ad_watched already confirmed this token (the ad was really watched). Once only.
   if (b.collect) {
     const s = await settings();
     if (await banOf(id)) return res.json({ ok: true, found: false });
     if (await adsToday(id) >= s.daily_ad_limit) return res.json({ ok: true, found: false, limit: true });
-    const c = await q(`UPDATE ad_views SET confirmed=true, done=true WHERE token=$2 AND user_id=$1 AND NOT done AND started>now()-interval '${AD_WINDOW}' RETURNING 1`, [id, token]);
+    const c = await q(`UPDATE ad_views SET done=true WHERE token=$2 AND user_id=$1 AND confirmed AND NOT done AND started>now()-interval '${AD_WINDOW}' RETURNING 1`, [id, token]);
     if (!c.rowCount) return res.json({ ok: true, found: false });
     const pts = Math.max(1, s.ad_points);
     await q('UPDATE users SET points=points+$1 WHERE id=$2', [pts, id]);
