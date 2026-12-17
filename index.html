@@ -173,7 +173,6 @@ const promoCard=()=>`<div class="card"><div class="head">${tile('gift','g3')}<di
 <div class="row" style="gap:8px;margin-top:12px"><input id="pc" placeholder="CODE" autocapitalize="characters" style="margin:0;flex:1;text-transform:uppercase"><button onclick="run(redeem)">Redeem</button></div></div>`;
 async function redeem(){const r=await api('promo','POST',{code:v('pc')});await load();win(r.points,'Promo code redeemed.')}
 function home(){return `
-<div class="top"><div><span>Welcome back</span><b>${esc(tg.initDataUnsafe.user?.first_name||'Friend')}</b></div></div>
 ${S.maintenance?`<div class="card" style="border-color:var(--red)"><b>Maintenance mode is ON</b><div class="mut">Only admins can use the app right now.</div></div>`:''}
 <div class="hero"><small>${ic('star')} Your points</small><div class="n">${S.points}</div>${S.ad_pending?`<button class="w" onclick="run(collectAd)">${ic('star')} Collect 1 point</button> <button style="background:#ffffff33;color:#fff" onclick="run(watch)">${ic('play')} Open ad again</button>`:`<button class="w" onclick="run(watch)">${ic('play')} Watch an ad, get 1 point</button>`}
 <div style="position:relative;z-index:1;margin-top:12px;font-size:12px;opacity:.9">Ads today: ${S.ads_today} / ${S.ad_limit}</div></div>
@@ -255,7 +254,7 @@ const v=id=>$('#'+id).value;
 const del=(k,id)=>run(async()=>{await api('admin/'+k+'/'+id,'DELETE');await load()});
 const add=(k,body)=>run(async()=>{await api('admin/'+k,'POST',body);toast('Saved');await load()});
 const addReward=()=>run(async()=>add('reward',{title:v('rt'),body:v('rb'),cost:v('rc'),min_invites:v('rm'),image_id:await upImg('ri')}));
-const saveSet=()=>add('settings',{ad_seconds:v('s1'),invite_points:v('s2'),daily_ad_limit:v('s3'),ad_confirm:v('s4'),checkin_base:v('s5'),checkin_step:v('s6'),checkin_max:v('s7'),maintenance:v('s8'),user_task_min:v('u1'),user_task_points:v('u2'),user_task_cost:v('u4'),post_tasks:v('pt'),post_promos:v('pp'),maintenance_msg:v('mmsg')});
+const saveSet=()=>add('settings',{ad_seconds:v('s1'),invite_points:v('s2'),daily_ad_limit:v('s3'),checkin_base:v('s5'),checkin_step:v('s6'),checkin_max:v('s7'),maintenance:v('s8'),user_task_min:v('u1'),user_task_points:v('u2'),user_task_cost:v('u4'),post_tasks:v('pt'),post_promos:v('pp'),maintenance_msg:v('mmsg')});
 const SLOTS=[['home','Home'],['tasks','Tasks'],['user','Profile'],['shield','Admin'],['star','Points'],['gift','Reward'],['users','Invites'],['play','Watch ad'],['send','Send'],['check','Done'],['fire','Streak'],['inbox','Claims'],['set','Settings'],['ban','Banned'],['medal1','1st place'],['medal2','2nd place'],['medal3','3rd place'],['bot','Bot task'],['share','Share'],['copy','Copy'],['plus','Add'],['trash','Delete'],['out','Open link'],['x','Close']];
 async function saveEmoji(){const emojis={};SLOTS.forEach(([k])=>emojis[k]=v('e_'+k).trim());if(Object.values(emojis).some(x=>x&&!/^\d{5,25}$/.test(x)))throw new Error('An emoji ID must be numbers only');await api('admin/settings','POST',{emojis});toast('Saved');await load()}
 const addPromo=()=>run(async()=>{const r=await api('admin/promo','POST',{code:v('pcode'),points:v('ppts'),max_uses:v('pmax'),hours:v('phrs')});toast('Code '+r.code+' created. '+(r.post?posted(r.post):''));await load()});
@@ -298,7 +297,7 @@ ${SLOTS.map(([k,l])=>`<div class="row" style="margin-top:8px"><span class="slot"
 </section><section data-s="set" ${AS==='set'?'':'hidden'}>
 <h2>${tile('set','g3')} Settings</h2><div class="card"><label>Seconds to watch an ad</label><input id="s1" type="number" value="${s.ad_seconds}">
 <label>Points for each invited friend</label><input id="s2" type="number" value="${s.invite_points}">
-<label>Max ads per user per day</label><input id="s3" type="number" value="${s.daily_ad_limit}"><label>Require ad confirmation from the bot (1 = yes, 0 = no)</label><input id="s4" type="number" min="0" max="1" value="${s.ad_confirm}"><label>Check-in: points for day 1</label><input id="s5" type="number" value="${s.checkin_base}"><label>Check-in: extra points for each next day</label><input id="s6" type="number" value="${s.checkin_step}">
+<label>Max ads per user per day</label><input id="s3" type="number" value="${s.daily_ad_limit}"><label>Check-in: points for day 1</label><input id="s5" type="number" value="${s.checkin_base}"><label>Check-in: extra points for each next day</label><input id="s6" type="number" value="${s.checkin_step}">
 <label>Check-in: bonus stops growing after day</label><input id="s7" type="number" min="1" value="${s.checkin_max}">
 <label>Points needed to add a task</label><input id="u1" type="number" value="${s.user_task_min}"><label>Price of 1 subscriber (points)</label><input id="u4" type="number" min="1" value="${s.user_task_cost}"><label>Points a user earns per join (user tasks)</label><input id="u2" type="number" value="${s.user_task_points}">
 <label>Post new tasks to channel (1 = yes, 0 = no)</label><input id="pt" type="number" min="0" max="1" value="${s.post_tasks}"><label>Post new promo codes to channel (1 = yes, 0 = no)</label><input id="pp" type="number" min="0" max="1" value="${s.post_promos}">
