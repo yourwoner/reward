@@ -86,6 +86,26 @@ input,select,textarea{background:#161616}
 .brand img,.brand .letter{width:40px;height:40px;border-radius:50%;object-fit:cover}
 .brand b{font-size:17px;font-weight:700}
 @media(min-width:700px){.brand{max-width:680px;padding-inline:24px}}
+.hero2{position:relative;overflow:hidden;border-radius:30px;padding:26px 20px 20px;margin-bottom:20px;text-align:center;color:#101010;background:linear-gradient(145deg,#ffa347 0%,#ff7a1f 52%,#e0560f 100%);box-shadow:0 20px 44px -18px #ff7a1fcc}
+.hero2::before{content:"";position:absolute;width:230px;height:230px;right:-80px;top:-100px;border-radius:50%;background:#ffffff2e}
+.hero2::after{content:"";position:absolute;width:200px;height:200px;left:-70px;bottom:-110px;border-radius:50%;background:#00000020}
+.hero2>*{position:relative;z-index:1}
+.hero2 small{display:flex;justify-content:center;align-items:center;gap:6px;font-weight:700;color:#101010b3}
+.hero2 .n{font-size:72px;font-weight:800;letter-spacing:-3px;line-height:1;color:#fff;margin:8px 0 20px;text-shadow:0 4px 18px #0003;font-variant-numeric:tabular-nums}
+.hero2 .btns{display:flex;gap:8px}.hero2 .btns button{flex:1}
+.hero2 button.dark{background:#101010;color:#fff;box-shadow:0 10px 22px -10px #000a}
+.hero2 button.light{background:#fff;color:#101010}
+.hero2 .meter{height:8px;margin:18px 0 8px;border-radius:9px;background:#00000030;overflow:hidden}
+.hero2 .meter i{display:block;height:100%;border-radius:9px;background:#fff;transition:width .6s var(--ease)}
+.hero2 .meta{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#101010b3}.hero2 .meta b{color:#101010}
+.ck{padding:18px 16px;margin-bottom:8px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:18px 0 16px}
+.day{text-align:center}
+.day .dot{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:13px;background:#161616;border:1.5px solid var(--line);color:var(--mut)}
+.day span{display:block;font-size:10px;margin-top:6px;color:var(--mut)}
+.day.done .dot{background:linear-gradient(160deg,#7ff0bc,#2fbf7f);border-color:transparent;color:#101010}
+.day.now .dot{background:linear-gradient(160deg,var(--v2),var(--v));border-color:transparent;color:#101010;box-shadow:0 0 0 3px #ff8a2433}
+.day.now span{color:var(--v2)}
 </style></head><body>
 <header class="brand" id="brand" hidden></header><div class="wrap" id="app"></div><div id="ov"></div><div id="toast"></div><nav id="nav"></nav>
 <script>
@@ -136,7 +156,7 @@ async function api(p,m='GET',b){
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'Something went wrong');e.maint=!!j.maintenance;if(j.need_join){e.gate=true;E=j.emojis||{};showGate(j.need_join)}if(j.banned){E=j.emojis||{};showBan(j.error)}throw e}return j}
 function showBan(m){$('#nav').innerHTML='';$('#app').innerHTML=`<div class="center"><div><span class="ico g6 big">${ic('ban')}</span><h2 style="justify-content:center;margin:0 0 8px">You are banned</h2><p class="mut">${esc(m)}</p></div></div>`}
 function showGate(list){$('#ov').style.display='none';$('#nav').innerHTML='';$('#app').innerHTML=`<div class="center"><div style="width:100%;max-width:360px"><span class="ico big">${ic('send')}</span><h2 style="justify-content:center;margin:0 0 6px">One step left</h2><p class="mut">Join to open the app.</p>
-${list.map(c=>`<button class="soft full" style="margin-bottom:8px" onclick="open('https://t.me/${esc(c.channel.slice(1))}')">${ic('out')} Join ${esc(c.title)}</button>`).join('')}
+${list.map(c=>`<button class="soft full" style="margin-bottom:8px" onclick="go('https://t.me/${esc(c.channel.slice(1))}')">${ic('out')} Join ${esc(c.title)}</button>`).join('')}
 <button class="full" style="margin-top:8px" onclick="load().catch(e=>toast(e.gate?'Join all channels first':e.message))">${ic('check')} I joined</button></div></div>`}
 function showMaint(m){$('#nav').innerHTML='';$('#app').innerHTML=`<div class="center"><div><span class="ico g4" style="width:64px;height:64px;margin:0 auto 16px">${ic('set')}</span><h2 style="justify-content:center;margin:0 0 8px">Under maintenance</h2><p class="mut">${esc(m)}</p><button onclick="location.reload()">Try again</button></div></div>`}
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',2800)}
@@ -144,13 +164,13 @@ function win(n,msg){const o=$('#ov');o.className='pop';o.style.display='grid';
   o.innerHTML=`<div class="win"><div class="coin">+${n}</div><h2>${n==1?'Point':'Points'} earned</h2><p class="mut">${esc(msg)}</p><button class="full" onclick="$('#ov').style.display='none'">Continue</button></div>`;
   tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred('success')}
 const run=async f=>{try{await f()}catch(e){if(e.gate||document.querySelector('.ico.big'))return;e.maint?showMaint(e.message):toast(e.message)}};
-const open=u=>/^https:\/\/t\.me\//.test(u)?tg.openTelegramLink(u):tg.openLink(u);
+const go=u=>{try{/^https:\/\/t\.me\//.test(u)?tg.openTelegramLink(u):tg.openLink(u)}catch(e){window.location.href=u}};
 const GR=['g1','g2','g3','g4','g5'];
 const img=(id,i=0,icon='gift')=>id?`<img class="ph" src="/img/${id}" alt="">`:`<div class="noimg ${GR[i%5]}">${ic(icon)}</div>`;
 let S={},A=null,PR=null,tab='home',first=true;
 
 async function load(){S=await api('home');E=S.emojis||{};if(tab==='admin')A=await api('admin/data');if(tab==='profile')PR=await api('profile');render();
-  if(first&&tab==='home'){first=false;const e=$('.hero .n');if(e){const to=S.points,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/700);e.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)}}}
+  if(first&&tab==='home'){first=false;const e=$('.hero2 .n');if(e){const to=S.points,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/700);e.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)}}}
 const open_tasks=()=>(S.tasks||[]).filter(t=>!t.done&&!t.mine&&!t.already).length;
 let shown;
 function render(){
@@ -163,10 +183,9 @@ const board=(t,i,g,rows,val)=>`<h2>${tile(i,g)} ${t}</h2>`+(rows.length?`<div cl
 function checkin(){const c=S.checkin;if(!c)return '';const pts=n=>c.base+(Math.min(n,c.max)-1)*c.step;
   const ref=c.done_today?c.streak:c.streak+1,b0=Math.floor((Math.max(ref,1)-1)/7)*7+1;
   const days=[0,1,2,3,4,5,6].map(i=>b0+i).map(d=>{const done=d<=c.streak,now=!c.done_today&&d===c.streak+1;
-    const st=done?'background:var(--mint);color:#fff':now?'background:var(--sun);color:#fff':'background:var(--bg);border:1.5px solid var(--line)';
-    return `<div style="flex:1;text-align:center"><div style="aspect-ratio:1;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:13px;${st}">${done?ic('check'):'+'+pts(d)}</div><div class="mut" style="font-size:10px;margin-top:4px">Day ${d}</div></div>`}).join('');
-  return `<div class="card"><div class="head">${tile('star','g4')}<div><b style="font-size:17px">Daily check-in</b><div class="mut">${ic('fire')} ${c.streak} day streak</div></div></div>
-<div class="row" style="gap:6px;margin:14px 0">${days}</div>
+    return `<div class="day ${done?'done':now?'now':''}"><div class="dot">${done?(ic('check')||'&#10003;'):'+'+pts(d)}</div><span>Day ${d}</span></div>`}).join('');
+  return `<div class="card ck"><div class="row"><div class="head">${tile('star','g4')}<div><b style="font-size:17px">Daily check-in</b><div class="mut">Come back every day for more</div></div></div><span class="pill">${ic('fire')} ${c.streak}</span></div>
+<div class="days">${days}</div>
 <button class="full ${c.done_today?'soft':'ok'}" ${c.done_today?'disabled':''} onclick="run(doCheckin)">${c.done_today?'Come back tomorrow for +'+pts(c.streak+1):'Check in +'+pts(c.streak+1)}</button></div>`}
 async function doCheckin(){const r=await api('checkin','POST');await load();win(r.points,r.streak+' day streak. Come back tomorrow!')}
 const promoCard=()=>`<div class="card"><div class="head">${tile('gift','g3')}<div><b style="font-size:17px">Promo code</b><div class="mut">Got a code from our channel? Enter it here.</div></div></div>
@@ -174,8 +193,9 @@ const promoCard=()=>`<div class="card"><div class="head">${tile('gift','g3')}<di
 async function redeem(){const r=await api('promo','POST',{code:v('pc')});await load();win(r.points,'Promo code redeemed.')}
 function home(){return `
 ${S.maintenance?`<div class="card" style="border-color:var(--red)"><b>Maintenance mode is ON</b><div class="mut">Only admins can use the app right now.</div></div>`:''}
-<div class="hero"><small>${ic('star')} Your points</small><div class="n">${S.points}</div>${S.ad_pending?`<button class="w" onclick="run(collectAd)">${ic('star')} Collect 1 point</button> <button style="background:#ffffff33;color:#fff" onclick="run(watch)">${ic('play')} Open ad again</button>`:`<button class="w" onclick="run(watch)">${ic('play')} Watch an ad, get 1 point</button>`}
-<div style="position:relative;z-index:1;margin-top:12px;font-size:12px;opacity:.9">Ads today: ${S.ads_today} / ${S.ad_limit}</div></div>
+<div class="hero2"><small>${ic('star')} Your points</small><div class="n">${S.points}</div>
+${S.ad_pending?`<div class="btns"><button class="light" onclick="run(collectAd)">${ic('star')} Collect 1 point</button><button class="dark" onclick="run(watch)">${ic('play')} Open ad again</button></div>`:`<button class="dark full" onclick="run(watch)">${ic('play')} Watch an ad, get 1 point</button>`}
+<div class="meter"><i style="width:${Math.min(100,S.ad_limit?S.ads_today/S.ad_limit*100:0)}%"></i></div><div class="meta"><span>Ads today</span><b>${S.ads_today} / ${S.ad_limit}</b></div></div>
 ${checkin()}
 <h2>${tile('gift','g2')} Rewards</h2>
 ${(S.rewards||[]).length?(S.rewards||[]).map((r,i)=>{const mi=r.min_invites||0,np=Math.max(0,r.cost-S.points),ni=Math.max(0,mi-S.invites),ok=!np&&!ni,pc=Math.min(100,S.points/r.cost*100),pi=mi?Math.min(100,S.invites/mi*100):100;
@@ -234,7 +254,7 @@ function contact(){const o=$('#ov');o.className='';o.style.display='block';
 <p class="mut">To receive your reward, contact the admin:<br><b style="font-size:17px;color:var(--ink)">@${esc(S.owner)}</b></p>
 <button class="full" onclick="tg.openTelegramLink('https://t.me/${esc(S.owner)}')">${ic('send')} Contact @${esc(S.owner)}</button>
 <button class="soft full" style="margin-top:10px" onclick="$('#ov').style.display='none'">Close</button></div></div>`}
-async function joinTask(id,link){const r=await api('task/'+id+'/open','POST');if(r.already){toast('You had already joined. No points.');return load()}open(link)}
+async function joinTask(id,link){const r=await api('task/'+id+'/open','POST');if(r.already){toast('You had already joined. No points.');return load()}go(link)}
 const posted=p=>p.lost?'Posted, but premium emoji were removed. Forward the copy in your bot chat.':p.channels?'Posted to '+p.posted+' of '+p.channels+' channels':'Add a required channel first';
 const postTop=()=>run(async()=>toast(posted(await api('admin/post-top','POST',{}))));
 async function doTask(id){const r=await api('task/'+id,'POST');await load();win(r.points,'Task completed. Thank you for joining!')}
