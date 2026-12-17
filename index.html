@@ -167,6 +167,16 @@ details>:not(summary){margin-left:12px;margin-right:12px}details>.card{border-ra
 @keyframes spin1{from{opacity:0;transform:scale(.5) rotate(-20deg)}}
 @keyframes ring{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
 @keyframes fill{to{width:100%}}
+
+.seg{margin:16px 0 18px}
+section[data-s]{padding-top:2px}section[data-s]>:first-child{margin-top:0}
+section[data-s] label{margin-top:6px}section[data-s] .card{margin-bottom:14px}
+section[data-s] .card>button.full{margin-top:6px}
+section[data-s] .card>input,section[data-s] .card>select,section[data-s] .card>textarea{margin-bottom:14px}
+section[data-s]>h2{margin:24px 0 14px}
+details{margin-bottom:12px}details>.card,details>.li{margin-top:0}details>.card:last-child,details>.li:last-child{margin-bottom:14px}
+.sw{padding:4px 2px}.sw .mut{margin-top:2px}
+.grp{margin:22px 0 12px}
 </style></head><body>
 <header class="brand" id="brand" hidden></header><div class="wrap" id="app"></div><div id="ov"></div><div id="toast"></div>
 <div id="sp"><div class="sp-in"><div class="sp-logo"><i></i><i></i><img src="/bot-logo" alt="" onerror="this.remove()"></div>
@@ -312,10 +322,10 @@ ${(S.tasks||[]).length?S.tasks.map(taskCard).join(''):`<div class="empty">No tas
 function profile(){if(!PR)return '<p class="mut">Loading...</p>';const p=PR,uu=(tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};
   const row=(k,v)=>`<div class="row" style="padding:10px 0;border-top:1px solid var(--line)"><span class="mut">${k}</span><b>${v}</b></div>`;
   const link=`https://t.me/${S.bot}?start=ref_${S.me}`;
-  return `<div class="top"><div><span>My account</span><b>Profile</b></div></div>
-<div class="card" style="text-align:center"><div style="position:relative;width:88px;height:88px;margin:6px auto 12px;border-radius:50%;background:linear-gradient(135deg,#6c4cf1,#ff5c8a);color:#fff;display:grid;place-items:center;font-size:36px;font-weight:800;overflow:hidden">${esc((p.name||'U').trim().charAt(0).toUpperCase())}${uu.photo_url?`<img src="${esc(uu.photo_url)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" onerror="this.remove()">`:''}</div>
+  return `<div class="bar2"><div class="tt"><b>Profile ${ic('user')}</b><small>My account</small></div><span class="pill">${ic('star')} #${p.rank_points}</span></div>
+<div class="card" style="text-align:center"><div style="position:relative;width:88px;height:88px;margin:6px auto 12px;border-radius:50%;background:linear-gradient(135deg,#ffb066,#ff8a24 55%,#e0560f);color:#101010;box-shadow:0 0 0 4px #ff8a2433,0 0 0 10px #ff8a2412;display:grid;place-items:center;font-size:36px;font-weight:800;overflow:hidden">${esc((p.name||'U').trim().charAt(0).toUpperCase())}${uu.photo_url?`<img src="${esc(uu.photo_url)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" onerror="this.remove()">`:''}</div>
 <b style="font-size:19px">${esc(p.name)}</b><div class="mut">${p.username?'@'+esc(p.username):'No username'}</div></div>
-<div class="row" style="gap:10px;margin-bottom:12px">${stat(p.points,'Points','g4','star')}${stat(p.invites,'Invites','g3','users')}</div>
+<div class="st3" style="margin-bottom:12px">${[[p.points,'Points'],[p.invites,'Invites'],[p.ads_total,'Ads watched']].map(([n,l])=>`<div class="card mini"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
 <div class="card" style="padding:4px 14px">${row('Name',esc(p.name))}${row('Username',p.username?'@'+esc(p.username):'-')}${row('Telegram ID',esc(p.id))}${row('Joined',new Date(p.created_at).toLocaleDateString())}
 ${row('Points rank','#'+p.rank_points)}${row('Invites rank',p.invites?'#'+p.rank_invites:'-')}${row('Ads today',p.ads_today+' / '+S.ad_limit)}${row('Ads watched (total)',p.ads_total)}${row('Tasks completed',p.tasks_done)}${row('Invited by',p.invited_by_name?esc(p.invited_by_name):'-')}</div>
 <h2>${tile('inbox','g4')} My claims</h2>${(p.claims||[]).length?p.claims.map(c=>`<div class="card"><div class="row"><b>${esc(c.title)}</b><span class="pill">${ic('star')}${c.cost}</span></div><div class="row" style="margin-top:8px"><span class="mut">Sent to admin</span><span class="mut">${new Date(c.created_at).toLocaleDateString()}</span></div></div>`).join(''):`<div class="empty">${tile('inbox','g4')}No claims yet.</div>`}`}
