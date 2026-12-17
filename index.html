@@ -122,6 +122,13 @@ details .card{box-shadow:none;background:#181818}
 .sw input{appearance:none;-webkit-appearance:none;width:52px;height:32px;flex:none;margin:0;padding:0;border:0;border-radius:20px;background:#48484a;position:relative;cursor:pointer;transition:background .25s}
 .sw input::after{content:"";position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0006;transition:transform .25s}
 .sw input:checked{background:#34c759}.sw input:checked::after{transform:translateX(20px)}
+.brand,.bar2{background:linear-gradient(135deg,#5b3df5,#2563eb 55%,#0ea5b7);border-bottom:0;box-shadow:0 14px 30px -18px #2563eb}
+.brand img,.brand .letter{border-color:#fff}.bar2 button{background:#fff!important;color:#2a2fa8!important;border:0}
+section[data-s=manage]>details{padding:0;overflow:hidden;border-radius:20px}
+summary{padding:0 16px;min-height:64px}summary .ico{width:38px;height:38px;border-radius:12px;background:var(--tint)}summary .ico .pe{width:24px;height:24px}
+details[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px}
+details>:not(summary){margin-left:12px;margin-right:12px}details>.card{border-radius:16px}
+.sw{margin-bottom:14px}
 </style></head><body>
 <header class="brand" id="brand" hidden></header><div class="wrap" id="app"></div><div id="ov"></div><div id="toast"></div><nav id="nav"></nav>
 <script>
@@ -221,7 +228,7 @@ ${checkin()}
 <h2>${tile('gift','g2')} Rewards</h2>
 ${(S.rewards||[]).length?(S.rewards||[]).map((r,i)=>{const mi=r.min_invites||0,need=Math.max(r.cost,r.min_points||0),np=Math.max(0,need-S.points),ni=Math.max(0,mi-S.invites),ok=!np&&!ni,pc=Math.min(100,S.points/need*100),pi=mi?Math.min(100,S.invites/mi*100):100;
 const lbl=ok?ic('gift')+' Claim reward':[np?np+' more points':'',ni?ni+' more invites':''].filter(Boolean).join(' + ')+' needed';
-return `<div class="card">${r.image?`<img class="ph" src="${/^https:/i.test(r.image)?esc(r.image):'/rimg/'+r.id}" alt="">`:img(r.image_id,i)}
+return `<div class="card">${r.image?`<img class="ph" src="/rimg/${r.id}" alt="" onerror="this.remove()">`:img(r.image_id,i)}
 <div class="row"><b style="font-size:16px">${esc(r.title)}</b><span><span class="pill">${ic('star')}${r.cost}</span>${mi?` <span class="pill">${ic('users')}${mi}</span>`:''}</span></div>
 <div class="mut" style="margin-top:4px">${esc(r.body)}</div>
 <div class="mut" style="margin-top:8px">Points ${Math.min(S.points,need)} / ${need}</div><div class="bar"><i style="width:${pc}%"></i></div>
@@ -257,9 +264,9 @@ function taskCard(t){
 <div class="row" style="margin-top:12px">${t.mine?`<span class="mut">${t.slots?t.joined+' / '+t.slots+' subscribers':'Your task'}</span><button class="bad" onclick="removeTask(${t.id})">${ic('trash')||'Delete'}</button>`:t.done?`<span class="st approved">${ic('check')} Completed</span>`:t.already?`<span class="mut">You had already joined. No points.</span>`:`<button class="soft full" onclick="run(()=>joinTask(${t.id},'${esc(t.link)}'))">${ic('out')} Join</button>
 <button class="full" onclick="run(()=>doTask(${t.id}))">${ic('check')} Verify</button>`}</div></div>`}
 function tasks(){return `<div class="bar2"><b>Tasks ${ic('tasks')}</b><button onclick="startAdd()">+ Add task</button></div>
+${promoCard()}
 ${addBox()}
-${(S.tasks||[]).length?S.tasks.map(taskCard).join(''):`<div class="empty">No tasks yet.<br>Check back soon.</div>`}
-${promoCard()}`}
+${(S.tasks||[]).length?S.tasks.map(taskCard).join(''):`<div class="empty">No tasks yet.<br>Check back soon.</div>`}`}
 function profile(){if(!PR)return '<p class="mut">Loading...</p>';const p=PR,uu=(tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};
   const row=(k,v)=>`<div class="row" style="padding:10px 0;border-top:1px solid var(--line)"><span class="mut">${k}</span><b>${v}</b></div>`;
   const link=`https://t.me/${S.bot}?start=ref_${S.me}`;
@@ -300,7 +307,7 @@ const v=id=>$('#'+id).value;
 const del=(k,id)=>run(async()=>{await api('admin/'+k+'/'+id,'DELETE');await load()});
 const add=(k,body)=>run(async()=>{await api('admin/'+k,'POST',body);toast('Saved');await load()});
 const addReward=()=>run(async()=>add('reward',{title:v('rt'),body:v('rb'),cost:v('rc'),min_invites:v('rm'),min_points:v('rn'),image:v('ri')}));
-const saveSet=()=>add('settings',{ad_points:v('s0'),ad_seconds:v('s1'),invite_points:v('s2'),daily_ad_limit:v('s3'),checkin_base:v('s5'),checkin_step:v('s6'),checkin_max:v('s7'),maintenance:v('s8'),user_task_min:v('u1'),user_task_points:v('u2'),user_task_cost:v('u4'),post_tasks:v('pt'),post_promos:v('pp'),maintenance_msg:v('mmsg')});
+const saveSet=()=>add('settings',{ad_points:v('s0'),ad_seconds:v('s1'),invite_points:v('s2'),daily_ad_limit:v('s3'),checkin_base:v('s5'),checkin_step:v('s6'),checkin_max:v('s7'),maintenance:v('s8'),user_task_min:v('u1'),user_task_points:v('u2'),user_task_cost:v('u4'),post_tasks:$('#pt').checked?1:0,post_promos:$('#pp').checked?1:0,maintenance_msg:v('mmsg')});
 const SLOTS=[['home','Home'],['tasks','Tasks'],['user','Profile'],['shield','Admin'],['star','Points'],['gift','Reward'],['users','Invites'],['play','Watch ad'],['send','Send'],['check','Done'],['fire','Streak'],['inbox','Claims'],['set','Settings'],['ban','Banned'],['medal1','1st place'],['medal2','2nd place'],['medal3','3rd place'],['bot','Bot task'],['share','Share'],['copy','Copy'],['plus','Add'],['trash','Delete'],['out','Open link'],['x','Close']];
 async function saveEmoji(){const emojis={};SLOTS.forEach(([k])=>emojis[k]=v('e_'+k).trim());if(Object.values(emojis).some(x=>x&&!/^\d{5,25}$/.test(x)))throw new Error('An emoji ID must be numbers only');await api('admin/settings','POST',{emojis});toast('Saved');await load()}
 const addPromo=()=>run(async()=>{const r=await api('admin/promo','POST',{code:v('pcode'),points:v('ppts'),max_uses:v('pmax'),hours:v('phrs')});toast('Code '+r.code+' created. '+(r.post?posted(r.post):''));await load()});
@@ -354,8 +361,7 @@ ${SLOTS.map(([k,l])=>`<div class="row" style="margin-top:8px"><span class="slot"
 <label>Max ads per user per day</label><input id="s3" type="number" value="${s.daily_ad_limit}"><label>Check-in: points for day 1</label><input id="s5" type="number" value="${s.checkin_base}"><label>Check-in: extra points for each next day</label><input id="s6" type="number" value="${s.checkin_step}">
 <label>Check-in: bonus stops growing after day</label><input id="s7" type="number" min="1" value="${s.checkin_max}">
 <label>Points needed to add a task</label><input id="u1" type="number" value="${s.user_task_min}"><label>Price of 1 subscriber (points)</label><input id="u4" type="number" min="1" value="${s.user_task_cost}"><label>Points a user earns per join (user tasks)</label><input id="u2" type="number" value="${s.user_task_points}">
-<label>Post new tasks to channel (1 = yes, 0 = no)</label><input id="pt" type="number" min="0" max="1" value="${s.post_tasks}"><label>Post new promo codes to channel (1 = yes, 0 = no)</label><input id="pp" type="number" min="0" max="1" value="${s.post_promos}">
-<label>Maintenance mode</label><select id="s8"><option value="0" ${s.maintenance?'':'selected'}>Off</option><option value="1" ${s.maintenance?'selected':''}>ON - users see the message below</option></select>
+<div class="sw"><span>Post new tasks to channel</span><input type="checkbox" id="pt" ${s.post_tasks?'checked':''}></div><div class="sw"><span>Post new promo codes to channel</span><input type="checkbox" id="pp" ${s.post_promos?'checked':''}></div><label>Maintenance mode</label><select id="s8"><option value="0" ${s.maintenance?'':'selected'}>Off</option><option value="1" ${s.maintenance?'selected':''}>ON - users see the message below</option></select>
 <label>Maintenance message</label><textarea id="mmsg" rows="3">${esc(s.maintenance_msg)}</textarea>
 <button class="full ok" onclick="saveSet()">${ic('check')} Save settings</button></div></section>`}
 load().catch(e=>{if(e.gate||document.querySelector('.ico.big'))return;if(e.maint)return showMaint(e.message);$('#app').innerHTML=`<div class="center"><div><h2 style="justify-content:center">Could not load</h2><p class="mut">${esc(e.message)}</p><button onclick="location.reload()">Try again</button></div></div>`});
