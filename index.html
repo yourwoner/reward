@@ -106,6 +106,8 @@ input,select,textarea{background:#161616}
 .day.done .dot{background:linear-gradient(160deg,#7ff0bc,#2fbf7f);border-color:transparent;color:#101010}
 .day.now .dot{background:linear-gradient(160deg,var(--v2),var(--v));border-color:transparent;color:#101010;box-shadow:0 0 0 3px #ff8a2433}
 .day.now span{color:var(--v2)}
+.brand{flex-direction:column;gap:8px;padding-top:18px}.brand img,.brand .letter{width:76px;height:76px;border:3px solid var(--v);box-shadow:0 0 0 6px #ff8a2426}.brand b{font-size:22px;font-weight:800}
+.th .n{display:flex;justify-content:center;align-items:center;gap:10px;font-size:34px;letter-spacing:-1px}.th .n .pe{width:40px;height:40px}
 </style></head><body>
 <header class="brand" id="brand" hidden></header><div class="wrap" id="app"></div><div id="ov"></div><div id="toast"></div><nav id="nav"></nav>
 <script>
@@ -130,16 +132,9 @@ out:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 
 let E={};
 const ic=n=>E[n]?`<span class="pe" data-e="${E[n]}"></span>`:'';
 const EC={};
-const lottieLib=()=>window.lottieP||(window.lottieP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)}));
-const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
-function getEmoji(id){return EC[id]||(EC[id]=(async()=>{let r=await fetch('/emoji/'+id);if(!r.ok)throw 0;let t=r.headers.get('content-type')||'';
-  if(t.includes('webm')&&ios){r=await fetch('/emoji/'+id+'?thumb=1');t=r.headers.get('content-type')||''}
-  if(t.includes('tgsticker')){await lottieLib();const txt=await new Response((await r.blob()).stream().pipeThrough(new DecompressionStream('gzip'))).text();return {json:txt}}
-  return {url:URL.createObjectURL(await r.blob()),video:t.includes('webm')}})())}
+function getEmoji(id){return EC[id]||(EC[id]=fetch('/emoji/'+id+'?thumb=1').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)))}
 function paint(el){if(el.dataset.done)return;el.dataset.done=1;
-  getEmoji(el.dataset.e).then(d=>{el.textContent='';
-    if(d.json){el.anim=lottie.loadAnimation({container:el,renderer:'svg',loop:true,autoplay:true,animationData:JSON.parse(d.json)});return}
-    const m=document.createElement(d.video?'video':'img');if(d.video){m.muted=m.loop=m.autoplay=m.playsInline=true}m.src=d.url;el.appendChild(m)}).catch(()=>{})}
+  getEmoji(el.dataset.e).then(u=>{const m=document.createElement('img');m.alt='';m.src=u;el.textContent='';el.appendChild(m)}).catch(()=>{})}
 new MutationObserver(()=>document.querySelectorAll('.pe:not([data-done])').forEach(paint)).observe(document.body,{childList:true,subtree:true});
 const tile=(n,g)=>`<span class="ico ${g}">${ic(n)}</span>`;
 const $=s=>document.querySelector(s);
@@ -175,7 +170,7 @@ const open_tasks=()=>(S.tasks||[]).filter(t=>!t.done&&!t.mine&&!t.already).lengt
 let shown;
 function render(){
   if(shown!==tab){shown=tab;const a=$('#app');if(a.classList){a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter')}}
-  document.querySelectorAll('.pe').forEach(e=>e.anim&&e.anim.destroy());
+  $('#brand').style.display=tab==='home'?'':'none';
   $('#nav').innerHTML=[['home','Home','home'],['tasks','Tasks','tasks'],['invite','Invite','users'],['profile','Profile','user'],...(S.admin?[['admin','Admin','shield']]:[])].map(([k,l,i])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';run(load)">${ic(i)}${l}${k==='tasks'&&open_tasks()?`<em class="badge">${open_tasks()}</em>`:''}</button>`).join('');
   $('#app').innerHTML=tab==='home'?home():tab==='tasks'?tasks():tab==='invite'?invite():tab==='profile'?profile():admin();scrollTo(0,0)}
 const medal=i=>i<3&&E['medal'+(i+1)]?ic('medal'+(i+1)):'#'+(i+1);
@@ -194,16 +189,16 @@ async function redeem(){const r=await api('promo','POST',{code:v('pc')});await l
 function home(){return `
 ${S.maintenance?`<div class="card" style="border-color:var(--red)"><b>Maintenance mode is ON</b><div class="mut">Only admins can use the app right now.</div></div>`:''}
 <div class="hero2"><small>${ic('star')} Your points</small><div class="n">${S.points}</div>
-${S.ad_pending?`<div class="btns"><button class="light" onclick="run(collectAd)">${ic('star')} Collect 1 point</button><button class="dark" onclick="run(watch)">${ic('play')} Open ad again</button></div>`:`<button class="dark full" onclick="run(watch)">${ic('play')} Watch an ad, get 1 point</button>`}
+${S.ad_pending?`<div class="btns"><button class="light" onclick="run(collectAd)">${ic('star')} Collect ${S.ad_points} point</button><button class="dark" onclick="run(watch)">${ic('play')} Open ad again</button></div>`:`<button class="dark full" onclick="run(watch)">${ic('play')} Watch an ad, get ${S.ad_points} point</button>`}
 <div class="meter"><i style="width:${Math.min(100,S.ad_limit?S.ads_today/S.ad_limit*100:0)}%"></i></div><div class="meta"><span>Ads today</span><b>${S.ads_today} / ${S.ad_limit}</b></div></div>
 ${checkin()}
 <h2>${tile('gift','g2')} Rewards</h2>
-${(S.rewards||[]).length?(S.rewards||[]).map((r,i)=>{const mi=r.min_invites||0,np=Math.max(0,r.cost-S.points),ni=Math.max(0,mi-S.invites),ok=!np&&!ni,pc=Math.min(100,S.points/r.cost*100),pi=mi?Math.min(100,S.invites/mi*100):100;
+${(S.rewards||[]).length?(S.rewards||[]).map((r,i)=>{const mi=r.min_invites||0,need=Math.max(r.cost,r.min_points||0),np=Math.max(0,need-S.points),ni=Math.max(0,mi-S.invites),ok=!np&&!ni,pc=Math.min(100,S.points/need*100),pi=mi?Math.min(100,S.invites/mi*100):100;
 const lbl=ok?ic('gift')+' Claim reward':[np?np+' more points':'',ni?ni+' more invites':''].filter(Boolean).join(' + ')+' needed';
-return `<div class="card">${img(r.image_id,i)}
+return `<div class="card">${r.image?`<img class="ph" src="${/^https:/i.test(r.image)?esc(r.image):'/rimg/'+r.id}" alt="">`:img(r.image_id,i)}
 <div class="row"><b style="font-size:16px">${esc(r.title)}</b><span><span class="pill">${ic('star')}${r.cost}</span>${mi?` <span class="pill">${ic('users')}${mi}</span>`:''}</span></div>
 <div class="mut" style="margin-top:4px">${esc(r.body)}</div>
-<div class="mut" style="margin-top:8px">Points ${Math.min(S.points,r.cost)} / ${r.cost}</div><div class="bar"><i style="width:${pc}%"></i></div>
+<div class="mut" style="margin-top:8px">Points ${Math.min(S.points,need)} / ${need}</div><div class="bar"><i style="width:${pc}%"></i></div>
 ${mi?`<div class="mut">Invites ${Math.min(S.invites,mi)} / ${mi}</div><div class="bar"><i style="width:${pi}%"></i></div>`:''}
 <button class="full ${ok?'ok':'soft'}" ${ok?'':'disabled'} onclick="run(()=>claim(${r.id}))">${lbl}</button></div>`}).join('')
 :`<div class="empty">${tile('gift','g2')}No rewards yet.<br>Check back soon.</div>`}
@@ -234,7 +229,7 @@ function taskCard(t){
   return `<div class="card ${t.done?'done':''}"><div class="head">${logo}<div style="flex:1;min-width:0"><b>${esc(t.title)}</b><div class="mut">${esc(t.channel||'')}</div></div><span class="pill">+${t.points}</span></div>
 <div class="row" style="margin-top:12px">${t.mine?`<span class="mut">${t.slots?t.joined+' / '+t.slots+' subscribers':'Your task'}</span><button class="bad" onclick="removeTask(${t.id})">${ic('trash')||'Delete'}</button>`:t.done?`<span class="st approved">${ic('check')} Completed</span>`:t.already?`<span class="mut">You had already joined. No points.</span>`:`<button class="soft full" onclick="run(()=>joinTask(${t.id},'${esc(t.link)}'))">${ic('out')} Join</button>
 <button class="full" onclick="run(()=>doTask(${t.id}))">${ic('check')} Verify</button>`}</div></div>`}
-function tasks(){return `<div class="thead"><h2>${tile('tasks','g1')} Tasks</h2><button onclick="startAdd()">+ Add task</button></div>
+function tasks(){return `<div class="hero2 th"><div class="n">${ic('tasks')} Tasks</div><button class="dark full" onclick="startAdd()">+ Add task</button></div>
 ${addBox()}
 ${(S.tasks||[]).length?S.tasks.map(taskCard).join(''):`<div class="empty">No tasks yet.<br>Check back soon.</div>`}
 ${promoCard()}`}
@@ -258,11 +253,15 @@ async function joinTask(id,link){const r=await api('task/'+id+'/open','POST');if
 const posted=p=>p.lost?'Posted, but premium emoji were removed. Forward the copy in your bot chat.':p.channels?'Posted to '+p.posted+' of '+p.channels+' channels':'Add a required channel first';
 const postTop=()=>run(async()=>toast(posted(await api('admin/post-top','POST',{}))));
 async function doTask(id){const r=await api('task/'+id,'POST');await load();win(r.points,'Task completed. Thank you for joining!')}
+const adsLib=()=>window.adsP||(window.adsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://sad.adsgram.ai/js/sad.min.js';s.onload=ok;s.onerror=()=>{window.adsP=null;no(new Error('Ad could not load. Try again.'))};document.head.appendChild(s)}));
 async function watch(){
   const r=await api('ad/start','POST');
-  tg.openTelegramLink(r.link);
-  setTimeout(()=>tg.close(),400)}
-async function collectAd(){await api('ad/done','POST');await load();win(1,'Thanks for watching the ad.')}
+  if(!r.block){tg.openTelegramLink(r.link);return setTimeout(()=>tg.close(),400)}
+  await adsLib();
+  try{await window.Adsgram.init({blockId:r.block}).show()}catch(e){throw new Error('Watch the full ad to earn points.')}
+  for(let i=0;;i++){await new Promise(z=>setTimeout(z,1500));
+    try{return await collectAd()}catch(e){if(i>=5)throw e}}}
+async function collectAd(){const r=await api('ad/done','POST');await load();win(r.points,'Thanks for watching the ad.')}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='home')run(load)});
 
 // ---------- Admin ----------
@@ -273,15 +272,18 @@ function upImg(id){const f=$('#'+id).files[0];if(!f)return null;
 const v=id=>$('#'+id).value;
 const del=(k,id)=>run(async()=>{await api('admin/'+k+'/'+id,'DELETE');await load()});
 const add=(k,body)=>run(async()=>{await api('admin/'+k,'POST',body);toast('Saved');await load()});
-const addReward=()=>run(async()=>add('reward',{title:v('rt'),body:v('rb'),cost:v('rc'),min_invites:v('rm'),image_id:await upImg('ri')}));
-const saveSet=()=>add('settings',{ad_seconds:v('s1'),invite_points:v('s2'),daily_ad_limit:v('s3'),checkin_base:v('s5'),checkin_step:v('s6'),checkin_max:v('s7'),maintenance:v('s8'),user_task_min:v('u1'),user_task_points:v('u2'),user_task_cost:v('u4'),post_tasks:v('pt'),post_promos:v('pp'),maintenance_msg:v('mmsg')});
+const addReward=()=>run(async()=>add('reward',{title:v('rt'),body:v('rb'),cost:v('rc'),min_invites:v('rm'),min_points:v('rn'),image:v('ri')}));
+const saveSet=()=>add('settings',{ad_points:v('s0'),ad_seconds:v('s1'),invite_points:v('s2'),daily_ad_limit:v('s3'),checkin_base:v('s5'),checkin_step:v('s6'),checkin_max:v('s7'),maintenance:v('s8'),user_task_min:v('u1'),user_task_points:v('u2'),user_task_cost:v('u4'),post_tasks:v('pt'),post_promos:v('pp'),maintenance_msg:v('mmsg')});
 const SLOTS=[['home','Home'],['tasks','Tasks'],['user','Profile'],['shield','Admin'],['star','Points'],['gift','Reward'],['users','Invites'],['play','Watch ad'],['send','Send'],['check','Done'],['fire','Streak'],['inbox','Claims'],['set','Settings'],['ban','Banned'],['medal1','1st place'],['medal2','2nd place'],['medal3','3rd place'],['bot','Bot task'],['share','Share'],['copy','Copy'],['plus','Add'],['trash','Delete'],['out','Open link'],['x','Close']];
 async function saveEmoji(){const emojis={};SLOTS.forEach(([k])=>emojis[k]=v('e_'+k).trim());if(Object.values(emojis).some(x=>x&&!/^\d{5,25}$/.test(x)))throw new Error('An emoji ID must be numbers only');await api('admin/settings','POST',{emojis});toast('Saved');await load()}
 const addPromo=()=>run(async()=>{const r=await api('admin/promo','POST',{code:v('pcode'),points:v('ppts'),max_uses:v('pmax'),hours:v('phrs')});toast('Code '+r.code+' created. '+(r.post?posted(r.post):''));await load()});
 const askYes=m=>new Promise(r=>tg.showConfirm?tg.showConfirm(m,r):r(confirm(m)));
+let BT='bot';
+function pickTarget(n){BT=n;document.querySelectorAll('[data-t]').forEach(e=>e.className=e.dataset.t===n?'on':'')}
 async function sendBroadcast(){const text=v('bt').trim();if(!text)throw new Error('Write a message first');
-  if(!await askYes('Send this message to ALL users?'))return;
-  const r=await api('admin/broadcast','POST',{text,button:$('#bb').checked}),st=$('#bst');
+  if(!await askYes(BT==='bot'?'Send this message to ALL bot users?':'Post this to the channels?'))return;
+  const r=await api('admin/broadcast','POST',{text,target:BT,button:{text:v('bbt'),style:v('bbs'),emoji:v('bbe'),url:v('bbu')}}),st=$('#bst');
+  if(r.channel){st.textContent=posted(r.channel);return}
   for(;;){const b=await api('admin/broadcast/'+r.id+'/step','POST',{});
     st.textContent='Sending... '+(Number(b.sent)+Number(b.failed))+' / '+b.total;
     if(b.status==='done'){st.textContent='Done. Sent '+b.sent+', failed '+b.failed+' (failed = users who blocked the bot or never started it)';await load();break}
@@ -296,14 +298,18 @@ function admin(){if(!A)return '<p class="mut">Loading...</p>';const s=A.settings
 <div class="seg">${[['manage','Manage'],['emoji','Emoji'],['set','Settings']].map(([k,l])=>`<button data-b="${k}" class="${AS===k?'on':''}" onclick="seg('${k}')">${l}</button>`).join('')}</div>
 <section data-s="manage" ${AS==='manage'?'':'hidden'}>
 <h2>${tile('gift','g2')} Add reward</h2><div class="card"><label>Title</label><input id="rt"><label>Description</label><textarea id="rb" rows="3"></textarea>
-<label>Points needed</label><input id="rc" type="number" min="1"><label>Invites needed (0 = no invites needed)</label><input id="rm" type="number" min="0" value="0"><label>Photo</label><input id="ri" type="file" accept="image/*"><button class="full" onclick="addReward()">${ic('plus')} Save reward</button></div>${list('reward',A.rewards||[],'g2','gift')}
+<label>Points price (minimum)</label><input id="rc" type="number" min="1"><label>Points a user must reach to claim (optional)</label><input id="rn" type="number" min="0"><label>Invites needed (0 = no invites needed)</label><input id="rm" type="number" min="0" value="0"><label>Photo link (https) or Telegram file_id</label><input id="ri"><button class="full" onclick="addReward()">${ic('plus')} Save reward</button></div>${list('reward',A.rewards||[],'g2','gift')}
 <h2>${tile('send','g1')} Required channels</h2><div class="card"><label>Channel or group username (bot must be admin)</label><input id="rq" placeholder="@mychannel"><button class="full" onclick="add('required',{channel:v('rq')})">${ic('plus')} Add required channel</button></div>${list('required',A.required||[],'g5','send')}
 <div class="card"><button class="full" onclick="postTop()">${ic('medal1')} Post Top 3 to channel</button></div>
-<h2>${tile('tasks','g1')} Add task</h2><div class="card"><label>Channel or group username (bot must be admin)</label><input id="tch" placeholder="@mychannel"><label>Points</label><input id="tp" type="number" min="1" value="5">
-<button class="full" onclick="add('task',{channel:v('tch'),points:v('tp')})">${ic('plus')} Save task</button></div>${list('task',A.tasks||[],'g1','tasks')}
-<h2>${tile('send','g1')} Broadcast</h2><div class="card"><label>Message to all users</label><textarea id="bt" rows="4" maxlength="3500"></textarea>
-<label style="display:flex;gap:8px;align-items:center"><input id="bb" type="checkbox" checked style="width:auto;margin:0"> Add an "Open app" button</label>
-<button class="full" style="margin-top:12px" onclick="run(sendBroadcast)">${ic('send')} Send to everyone</button><div id="bst" class="mut" style="margin-top:10px"></div>
+<h2>${tile('tasks','g1')} Add task</h2><div class="card"><label>Channel or group username (bot must be admin)</label><input id="tch" placeholder="@mychannel"><label>Points</label><input id="tp" type="number" min="1" value="5"><label>How many subscribers are needed?</label><input id="tn" type="number" min="1" placeholder="30">
+<button class="full" onclick="add('task',{channel:v('tch'),points:v('tp'),slots:v('tn')})">${ic('plus')} Save task</button></div>${list('task',A.tasks||[],'g1','tasks')}
+<h2>${tile('send','g1')} Broadcast</h2><div class="card"><div class="seg" style="margin:0 0 12px">${[['bot','Bot'],['channel','Channel']].map(([k,l])=>`<button data-t="${k}" class="${BT===k?'on':''}" onclick="pickTarget('${k}')">${l}</button>`).join('')}</div>
+<label>Message</label><textarea id="bt" rows="4" maxlength="3500"></textarea>
+<label>Button text (empty = no button)</label><input id="bbt" value="Open">
+<label>Button style</label><select id="bbs"><option value="success">success (green)</option><option value="primary">primary (blue)</option><option value="danger">danger (red)</option><option value="">default</option></select>
+<label>Button custom emoji ID</label><input id="bbe" inputmode="numeric">
+<label>Button link (empty = open the app)</label><input id="bbu" placeholder="https://">
+<button class="full" onclick="run(sendBroadcast)">${ic('send')} Send</button><div id="bst" class="mut" style="margin-top:10px"></div>
 ${(A.broadcasts||[]).map(b=>`<div class="mut" style="margin-top:6px">${new Date(b.created_at).toLocaleString()}: sent ${b.sent}, failed ${b.failed} / ${b.total}${b.status==='done'?'':' (not finished)'}</div>`).join('')}</div>
 <h2>${tile('gift','g2')} Promo codes</h2><div class="card"><label>Code (leave empty for a random one)</label><input id="pcode" autocapitalize="characters" style="text-transform:uppercase">
 <label>Points</label><input id="ppts" type="number" min="1" value="10"><label>Max uses (0 = unlimited)</label><input id="pmax" type="number" min="0" value="0">
@@ -315,7 +321,7 @@ ${(A.promos||[]).map(p=>`<div class="card row" style="padding:10px 12px"><div st
 ${SLOTS.map(([k,l])=>`<div class="row" style="margin-top:8px"><span class="slot">${ic(k)}</span><span style="width:92px" class="mut">${l}</span><input id="e_${k}" inputmode="numeric" value="${esc(E[k]||'')}" style="flex:1;margin:0;min-width:0"></div>`).join('')}
 <button class="full ok" style="margin-top:14px" onclick="run(saveEmoji)">${ic('check')} Save emoji</button></div>
 </section><section data-s="set" ${AS==='set'?'':'hidden'}>
-<h2>${tile('set','g3')} Settings</h2><div class="card"><label>Seconds to watch an ad</label><input id="s1" type="number" value="${s.ad_seconds}">
+<h2>${tile('set','g3')} Settings</h2><div class="card"><label>Points for one ad</label><input id="s0" type="number" min="1" value="${s.ad_points}"><label>Seconds to watch an ad</label><input id="s1" type="number" value="${s.ad_seconds}">
 <label>Points for each invited friend</label><input id="s2" type="number" value="${s.invite_points}">
 <label>Max ads per user per day</label><input id="s3" type="number" value="${s.daily_ad_limit}"><label>Check-in: points for day 1</label><input id="s5" type="number" value="${s.checkin_base}"><label>Check-in: extra points for each next day</label><input id="s6" type="number" value="${s.checkin_step}">
 <label>Check-in: bonus stops growing after day</label><input id="s7" type="number" min="1" value="${s.checkin_max}">
