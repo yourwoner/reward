@@ -108,7 +108,7 @@ input,select,textarea{background:#161616}
 .day.now span{color:var(--v2)}
 .brand{flex-direction:column;gap:8px;padding-top:18px}.brand img,.brand .letter{width:76px;height:76px;border:3px solid var(--v);box-shadow:0 0 0 6px #ff8a2426}.brand b{font-size:22px;font-weight:800}
 .th .n{display:flex;justify-content:center;align-items:center;gap:10px;font-size:34px;letter-spacing:-1px}.th .n .pe{width:40px;height:40px}
-.brand,.bar2{flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;background:linear-gradient(135deg,#3a2414,#241a14);border-bottom:2px solid var(--v);border-radius:0 0 24px 24px;padding:calc(14px + env(safe-area-inset-top)) 18px 14px}
+.brand,.bar2{flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;background:#202020;border-bottom:2px solid var(--v);border-radius:0 0 24px 24px;padding:calc(14px + env(safe-area-inset-top)) 18px 14px}
 .brand img,.brand .letter{width:46px;height:46px;border-width:2px;box-shadow:none}.brand b{font-size:19px}
 .bar2{display:flex;min-height:76px;margin:-16px -16px 18px}.bar2 b{flex:1;display:flex;align-items:center;gap:8px;font-size:22px;font-weight:800}.bar2 .pe{width:34px;height:34px}
 .inv{text-align:center;padding:22px 16px;border-color:#ff8a2455;background:radial-gradient(circle at 50% 0,#ff8a2430,transparent 65%),var(--card)}
@@ -122,13 +122,17 @@ details .card{box-shadow:none;background:#181818}
 .sw input{appearance:none;-webkit-appearance:none;width:52px;height:32px;flex:none;margin:0;padding:0;border:0;border-radius:20px;background:#48484a;position:relative;cursor:pointer;transition:background .25s}
 .sw input::after{content:"";position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0006;transition:transform .25s}
 .sw input:checked{background:#34c759}.sw input:checked::after{transform:translateX(20px)}
-.brand,.bar2{background:linear-gradient(135deg,#5b3df5,#2563eb 55%,#0ea5b7);border-bottom:0;box-shadow:0 14px 30px -18px #2563eb}
-.brand img,.brand .letter{border-color:#fff}.bar2 button{background:#fff!important;color:#2a2fa8!important;border:0}
+.brand,.bar2{background:#202020;border-bottom:2px solid var(--v);box-shadow:0 14px 30px -22px var(--v)}
+.brand img,.brand .letter{border-color:var(--v)}.bar2 button{background:var(--v)!important;color:#101010!important;border:0}
 section[data-s=manage]>details{padding:0;overflow:hidden;border-radius:20px}
 summary{padding:0 16px;min-height:64px}summary .ico{width:38px;height:38px;border-radius:12px;background:var(--tint)}summary .ico .pe{width:24px;height:24px}
 details[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px}
 details>:not(summary){margin-left:12px;margin-right:12px}details>.card{border-radius:16px}
 .sw{margin-bottom:14px}
+.li{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:16px;background:#181818}
+.li .t{flex:1;min-width:0}.li .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.li .t .mut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .ico{width:42px;height:42px;border-radius:12px;background:var(--tint)}
+.li button{width:42px;min-height:42px;padding:0;flex:none}
 </style></head><body>
 <header class="brand" id="brand" hidden></header><div class="wrap" id="app"></div><div id="ov"></div><div id="toast"></div><nav id="nav"></nav>
 <script>
@@ -322,7 +326,7 @@ async function sendBroadcast(){const text=v('bt').trim();if(!text)throw new Erro
     st.textContent='Sending... '+(Number(b.sent)+Number(b.failed))+' / '+b.total;
     if(b.status==='done'){st.textContent='Done. Sent '+b.sent+', failed '+b.failed+' (failed = users who blocked the bot or never started it)';await load();break}
     await new Promise(z=>setTimeout(z,(b.wait||1)*1000))}}
-const list=(k,a,g,i)=>a.map(x=>`<div class="card row" style="padding:10px 12px">${tile(i,g)}<span style="flex:1;font-weight:700">${esc(x.title)}</span><button class="bad" onclick="del('${k}',${x.id})">${ic('trash')||'Delete'}</button></div>`).join('');
+const list=(k,a,g,i,sub)=>a.map(x=>`<div class="li">${tile(i,g)}<div class="t"><b>${esc(x.title)}</b>${sub?`<div class="mut">${esc(sub(x))}</div>`:''}</div><button class="bad" onclick="del('${k}',${x.id})">${ic('trash')||'Delete'}</button></div>`).join('');
 const stat=(n,l,g,i)=>`<div class="card head" style="flex:1;margin:0">${tile(i,g)}<div><b style="font-size:20px">${n}</b><div class="mut">${l}</div></div></div>`;
 let AS='manage';
 function seg(n){AS=n;document.querySelectorAll('[data-s]').forEach(e=>e.hidden=e.dataset.s!==n);document.querySelectorAll('[data-b]').forEach(e=>e.className=e.dataset.b===n?'on':'');scrollTo(0,0)}
@@ -332,11 +336,11 @@ function admin(){if(!A)return '<p class="mut">Loading...</p>';const s=A.settings
 <div class="seg">${[['manage','Manage'],['emoji','Emoji'],['set','Settings']].map(([k,l])=>`<button data-b="${k}" class="${AS===k?'on':''}" onclick="seg('${k}')">${l}</button>`).join('')}</div>
 <section data-s="manage" ${AS==='manage'?'':'hidden'}>
 <h2>${tile('gift','g2')} Add reward</h2><div class="card"><label>Title</label><input id="rt"><label>Description</label><textarea id="rb" rows="3"></textarea>
-<label>Points price (minimum)</label><input id="rc" type="number" min="1"><label>Points a user must reach to claim (optional)</label><input id="rn" type="number" min="0"><label>Invites needed (0 = no invites needed)</label><input id="rm" type="number" min="0" value="0"><label>Photo link (https) or Telegram file_id</label><input id="ri"><button class="full" onclick="addReward()">${ic('plus')} Save reward</button></div>${list('reward',A.rewards||[],'g2','gift')}
-<h2>${tile('send','g1')} Required channels</h2><div class="card"><label>Channel or group username (bot must be admin)</label><input id="rq" placeholder="@mychannel"><button class="full" onclick="add('required',{channel:v('rq')})">${ic('plus')} Add required channel</button></div>${list('required',A.required||[],'g5','send')}
+<label>Points price (minimum)</label><input id="rc" type="number" min="1"><label>Points a user must reach to claim (optional)</label><input id="rn" type="number" min="0"><label>Invites needed (0 = no invites needed)</label><input id="rm" type="number" min="0" value="0"><label>Photo link (https) or Telegram file_id</label><input id="ri"><button class="full" onclick="addReward()">${ic('plus')} Save reward</button></div>${list('reward',A.rewards||[],'g2','gift',x=>x.cost+' points'+(x.min_invites?' · '+x.min_invites+' invites':''))}
+<h2>${tile('send','g1')} Required channels</h2><div class="card"><label>Channel or group username (bot must be admin)</label><input id="rq" placeholder="@mychannel"><button class="full" onclick="add('required',{channel:v('rq')})">${ic('plus')} Add required channel</button></div>${list('required',A.required||[],'g5','send',x=>x.channel)}
 <div class="card"><button class="full" onclick="postTop()">${ic('medal1')} Post Top 3 to channel</button></div>
 <h2>${tile('tasks','g1')} Add task</h2><div class="card"><label>Channel or group username (bot must be admin)</label><input id="tch" placeholder="@mychannel"><label>Points</label><input id="tp" type="number" min="1" value="5"><label>How many subscribers are needed?</label><input id="tn" type="number" min="1" placeholder="30">
-<button class="full" onclick="add('task',{channel:v('tch'),points:v('tp'),slots:v('tn')})">${ic('plus')} Save task</button></div>${list('task',A.tasks||[],'g1','tasks')}
+<button class="full" onclick="add('task',{channel:v('tch'),points:v('tp'),slots:v('tn')})">${ic('plus')} Save task</button></div>${list('task',A.tasks||[],'g1','tasks',x=>'+'+x.points+' points · '+x.joined+' / '+(x.slots||'∞')+' joined')}
 <h2>${tile('send','g1')} Broadcast</h2><div class="card"><div class="seg" style="margin:0 0 12px">${[['bot','Bot'],['channel','Channel']].map(([k,l])=>`<button data-t="${k}" class="${BT===k?'on':''}" onclick="pickTarget('${k}')">${l}</button>`).join('')}</div>
 <label>Message</label><textarea id="bt" rows="4" maxlength="3500"></textarea>
 <label>Button text (empty = no button)</label><input id="bbt" value="Open">
@@ -348,7 +352,7 @@ ${(A.broadcasts||[]).map(b=>`<div class="mut" style="margin-top:6px">${new Date(
 <h2>${tile('gift','g2')} Promo codes</h2><div class="card"><label>Code (leave empty for a random one)</label><input id="pcode" autocapitalize="characters" style="text-transform:uppercase">
 <label>Points</label><input id="ppts" type="number" min="1" value="10"><label>Max uses (0 = unlimited)</label><input id="pmax" type="number" min="0" value="0">
 <label>Expires after hours (0 = never)</label><input id="phrs" type="number" min="0" value="0"><button class="full" onclick="addPromo()">${ic('plus')} Create code</button></div>
-${(A.promos||[]).map(p=>`<div class="card row" style="padding:10px 12px"><div style="flex:1"><b>${esc(p.code)}</b><div class="mut">+${p.points} pts · used ${p.used}${p.max_uses?' / '+p.max_uses:''}${p.expires_at?' · expires '+new Date(p.expires_at).toLocaleString():''}</div></div>
+${(A.promos||[]).map(p=>`<div class="li"><div class="t"><b>${esc(p.code)}</b><div class="mut">+${p.points} pts · used ${p.used}${p.max_uses?' / '+p.max_uses:''}${p.expires_at?' · expires '+new Date(p.expires_at).toLocaleString():''}</div></div>
 <button onclick="navigator.clipboard.writeText('${esc(p.code)}').then(()=>toast('Copied'))">${ic('copy')||'Copy'}</button><button class="bad" onclick="del('promo',${p.id})">${ic('trash')||'Delete'}</button></div>`).join('')}
 </section><section data-s="emoji" ${AS==='emoji'?'':'hidden'}>
 <div class="card sw"><div><b>Emoji animation</b><div class="mut">Applies to all users</div></div><input type="checkbox" aria-label="Emoji animation" ${s.emoji_anim?'checked':''} onchange="setAnim(this.checked)"></div>
