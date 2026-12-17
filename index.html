@@ -152,8 +152,25 @@ details>:not(summary){margin-left:12px;margin-right:12px}details>.card{border-ra
 @keyframes hdr{from{opacity:0;transform:translateY(-14px)}}
 @keyframes float{50%{transform:translate(-14px,12px)}}
 @keyframes pulse{50%{box-shadow:0 0 0 14px #ff8a2433,0 0 0 28px #ff8a2410}}
+
+#sp{display:none;position:fixed;inset:0;z-index:50;align-items:center;justify-content:center;text-align:center;padding:30px;background:radial-gradient(circle at 50% 38%,#ff8a2440,transparent 60%),#101010;transition:opacity .45s,visibility .45s}
+#sp.show{display:flex}#sp.out{opacity:0;visibility:hidden}
+.sp-in{width:100%;max-width:320px}
+.sp-logo{position:relative;width:112px;height:112px;margin:0 auto 26px;animation:spin1 .8s var(--ease) both}
+.sp-logo img{position:relative;width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--v);background:#202020}
+.sp-logo i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--v);opacity:0;animation:ring 2s ease-out infinite}.sp-logo i+i{animation-delay:1s}
+.sp-hi{font-size:16px;font-weight:700;color:var(--v2);letter-spacing:.5px;animation:up .6s .3s var(--ease) both}
+.sp-name{margin:6px 0 4px;font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-.5px;overflow-wrap:anywhere;animation:up .6s .45s var(--ease) both}
+.sp-sub{margin-top:18px;font-size:13px;color:var(--mut);animation:up .6s .6s var(--ease) both}
+.sp-bar{height:6px;margin:12px auto 0;max-width:220px;border-radius:9px;background:#ffffff14;overflow:hidden;animation:up .6s .6s var(--ease) both}
+.sp-bar em{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--v),var(--v2));animation:fill 1.9s .4s var(--ease) forwards}
+@keyframes spin1{from{opacity:0;transform:scale(.5) rotate(-20deg)}}
+@keyframes ring{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes fill{to{width:100%}}
 </style></head><body>
-<header class="brand" id="brand" hidden></header><div class="wrap" id="app"></div><div id="ov"></div><div id="toast"></div><nav id="nav"></nav>
+<header class="brand" id="brand" hidden></header><div class="wrap" id="app"></div><div id="ov"></div><div id="toast"></div>
+<div id="sp"><div class="sp-in"><div class="sp-logo"><i></i><i></i><img src="/bot-logo" alt="" onerror="this.remove()"></div>
+<div class="sp-hi">Welcome</div><div class="sp-name" id="spn"></div><div class="sp-sub" id="sps">Checking channels...</div><div class="sp-bar"><em></em></div></div></div><nav id="nav"></nav>
 <script>
 fetch('/api/brand').then(r=>r.json()).then(b=>{const el=document.getElementById('brand');if(!b.name)return;
   const name=document.createElement('div');name.className='tt';name.innerHTML='<b></b><small>Watch ads, earn points</small>';name.firstChild.textContent=b.name;
@@ -195,7 +212,9 @@ if(!tg||!tg.initData){
   $('#app').innerHTML=`<div class="center"><div>${tile('send','g1').replace('ico','ico" style="width:64px;height:64px;margin:0 auto 16px')}<h2 style="justify-content:center;margin:0 0 6px">Open this app in Telegram</h2><p class="mut">Start the bot and tap the app button. This page does not work in a normal browser.</p></div></div>`;
   throw new Error('Not inside Telegram');
 }
-tg.ready();tg.expand();try{tg.setHeaderColor('#101010');tg.setBackgroundColor('#101010');tg.setBottomBarColor&&tg.setBottomBarColor('#101010')}catch(e){}
+tg.ready();tg.expand();
+{const u=(tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};$('#spn').textContent=[u.first_name,u.last_name].filter(Boolean).join(' ')||'friend';$('#sp').classList.add('show')}
+try{tg.setHeaderColor('#101010');tg.setBackgroundColor('#101010');tg.setBottomBarColor&&tg.setBottomBarColor('#101010')}catch(e){}
 const ref=String(new URLSearchParams(location.search).get('ref')||(tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'').replace('ref_','');
 async function api(p,m='GET',b){
   const r=await fetch('/api/'+p,{method:m,headers:{'Content-Type':'application/json','x-init':tg.initData,'x-ref':ref},body:b?JSON.stringify(b):undefined});
@@ -387,5 +406,8 @@ ${SLOTS.map(([k,l])=>`<div class="row" style="margin-top:8px"><span class="slot"
 <div class="grp">Channel posts</div><div class="sw"><span>Post new tasks to channel</span><input type="checkbox" id="pt" ${s.post_tasks?'checked':''}></div><div class="sw"><span>Post new promo codes to channel</span><input type="checkbox" id="pp" ${s.post_promos?'checked':''}></div><div class="grp">App</div><div class="sw"><div><b>Maintenance mode</b><div class="mut">ON = only admins can open the app</div></div><input type="checkbox" id="s8" ${s.maintenance?'checked':''}></div>
 <label>Maintenance message</label><textarea id="mmsg" rows="3">${esc(s.maintenance_msg)}</textarea>
 <button class="full ok" onclick="saveSet()">${ic('check')} Save settings</button></div></section>`}
-load().catch(e=>{if(e.gate||document.querySelector('.ico.big'))return;if(e.maint)return showMaint(e.message);$('#app').innerHTML=`<div class="center"><div><h2 style="justify-content:center">Could not load</h2><p class="mut">${esc(e.message)}</p><button onclick="location.reload()">Try again</button></div></div>`});
+const onErr=e=>{if(e.gate||document.querySelector('.ico.big'))return;if(e.maint)return showMaint(e.message);$('#app').innerHTML=`<div class="center"><div><h2 style="justify-content:center">Could not load</h2><p class="mut">${esc(e.message)}</p><button onclick="location.reload()">Try again</button></div></div>`};
+Promise.all([load().then(()=>null,e=>e),new Promise(z=>setTimeout(z,2200))]).then(([err])=>{
+  const sp=$('#sp');$('#sps').textContent='Ready';sp.classList.add('out');setTimeout(()=>sp.remove(),500);
+  if(err)onErr(err)});
 </script></body></html>
