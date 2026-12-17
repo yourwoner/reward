@@ -148,6 +148,8 @@ nav button.on{background:#007aff17;color:var(--v);box-shadow:none}
 .seg button{flex:1;background:none;color:var(--ink);min-height:36px;padding:7px}
 .seg button.on{background:#fff;box-shadow:0 2px 8px -3px #0a4a9a55}
 section[hidden]{display:none}
+.thead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px}
+.thead h2{margin:0}.thead button{min-height:36px;padding:8px 14px;background:#007aff1a;color:var(--v)}
 </style></head><body>
 <div class="wrap" id="app"></div><div id="ov"></div><div id="toast"></div><nav id="nav"></nav>
 <script>
@@ -246,21 +248,21 @@ ${mi?`<div class="mut">Invites ${Math.min(S.invites,mi)} / ${mi}</div><div class
 ${board('Top points','star','g4',S.top_points||[],u=>u.points+' pts')}`}
 function invite(){
   const link=`https://t.me/${S.bot}?start=ref_${S.me}`;
-  return `<div class="card invite"><div class="head">${tile('users','g6')}<div><b style="font-size:17px">Invite friends</b><div class="mut">Earn ${S.invite_points} points for every friend who joins with your link.<br>You invited <b>${S.invites}</b> so far.</div></div></div>
+  return `<div class="card invite"><div class="head">${tile('users','g6')}<div><b style="font-size:17px">Invite friends</b><div class="mut">Earn ${S.invite_points} points for every friend who joins with your link, joins our channels and passes verification.<br>You invited <b>${S.invites}</b> so far.</div></div></div>
 <div class="mut" style="word-break:break-all;margin-top:12px">${link}</div>
 <div class="row" style="margin-top:12px"><button class="w full" onclick="tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent('${link}'))">${ic('share')} Share</button>
 <button class="w full" onclick="navigator.clipboard.writeText('${link}').then(()=>toast('Link copied'))">${ic('copy')} Copy</button></div></div>
 ${board('Top inviters','users','g3',(S.top_invites||[]).slice(0,3),u=>u.invites+' invites')}`}
 let AT={step:0,name:'',count:''};
 function addBox(){const u=S.user_task,max=Math.floor(S.points/u.cost);
-  if(S.points<u.min||max<1)return `<div class="card"><button class="full soft" disabled>${ic('plus')} Add task</button><div class="mut" style="margin-top:8px">You need ${Math.max(u.min,u.cost)}+ points to add your own task.</div></div>`;
-  if(!AT.step)return `<div class="card"><button class="full" onclick="AT.step=1;render()">${ic('plus')} Add task</button></div>`;
+  if(!AT.step||S.points<u.min||max<1)return '';
   return `<div class="card">${AT.step===1?`<div class="quota"><b>${max}</b><span>subscribers you can get<br>1 subscriber = ${u.cost} points</span></div>
 <label>Channel or group username</label><input id="un" placeholder="@mychannel" value="${esc(AT.name)}">
 <label>How many subscribers?</label><input id="cnt" type="number" min="1" max="${max}" inputmode="numeric" value="${esc(AT.count)}" oninput="$('#cost').textContent=(Math.floor(this.value)||0)*${u.cost}">
 <div class="mut" style="margin-bottom:10px">Total: <b id="cost">${(Number(AT.count)||0)*u.cost}</b> of your ${S.points} points</div><button class="full" onclick="nextTask()">Next</button>`
   :`<b>Make @${esc(S.bot)} an admin</b><div class="mut" style="margin:6px 0 12px">Add the bot as admin in ${esc(AT.name)}, then tap below. ${AT.count} subscribers for ${AT.count*u.cost} points.</div><button class="full" onclick="run(createTask)">${ic('check')} I added it</button>`}
 <button class="soft full" style="margin-top:8px" onclick="AT={step:0,name:'',count:''};render()">Cancel</button></div>`}
+function startAdd(){const u=S.user_task,need=Math.max(u.min,u.cost);if(S.points<need)return toast('You need '+need+'+ points to add a task');AT.step=1;render()}
 function nextTask(){const n=v('un').trim().replace(/^https?:\/\/t\.me\/|^@/,''),c=Math.floor(Number(v('cnt'))),max=Math.floor(S.points/S.user_task.cost);
   if(!/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(n))return toast('Enter a valid username');if(!(c>=1&&c<=max))return toast('Choose 1 to '+max+' subscribers');AT={step:2,name:'@'+n,count:c};render()}
 async function createTask(){await api('mytask','POST',{username:AT.name,count:AT.count});AT={step:0,name:'',count:''};toast('Task added');await load()}
@@ -270,8 +272,8 @@ function taskCard(t){
   return `<div class="card ${t.done?'done':''}"><div class="head">${logo}<div style="flex:1;min-width:0"><b>${esc(t.title)}</b><div class="mut">${esc(t.channel||'')}</div></div><span class="pill">+${t.points}</span></div>
 <div class="row" style="margin-top:12px">${t.mine?`<span class="mut">${t.slots?t.joined+' / '+t.slots+' subscribers':'Your task'}</span><button class="bad" onclick="removeTask(${t.id})">${ic('trash')||'Delete'}</button>`:t.done?`<span class="st approved">${ic('check')} Completed</span>`:t.already?`<span class="mut">You had already joined. No points.</span>`:`<button class="soft full" onclick="run(()=>joinTask(${t.id},'${esc(t.link)}'))">${ic('out')} Join</button>
 <button class="full" onclick="run(()=>doTask(${t.id}))">${ic('check')} Verify</button>`}</div></div>`}
-function tasks(){return `${addBox()}
-<h2>${tile('tasks','g1')} Tasks</h2>
+function tasks(){return `<div class="thead"><h2>${tile('tasks','g1')} Tasks</h2><button onclick="startAdd()">+ Add task</button></div>
+${addBox()}
 ${(S.tasks||[]).length?S.tasks.map(taskCard).join(''):`<div class="empty">No tasks yet.<br>Check back soon.</div>`}
 ${promoCard()}`}
 function profile(){if(!PR)return '<p class="mut">Loading...</p>';const p=PR,uu=(tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};
@@ -296,9 +298,8 @@ const postTop=()=>run(async()=>toast(posted(await api('admin/post-top','POST',{}
 async function doTask(id){const r=await api('task/'+id,'POST');await load();win(r.points,'Task completed. Thank you for joining!')}
 async function watch(){
   const r=await api('ad/start','POST');
-  await load();
-  toast('Watch the ad in the bot, then come back and collect your point');
-  open(r.link)}
+  tg.openTelegramLink(r.link);
+  setTimeout(()=>tg.close(),400)}
 async function collectAd(){await api('ad/done','POST');await load();win(1,'Thanks for watching the ad.')}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='home')run(load)});
 
