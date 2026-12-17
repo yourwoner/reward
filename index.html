@@ -283,7 +283,7 @@ async function redeem(){const r=await api('promo','POST',{code:v('pc')});await l
 function home(){return `
 ${S.maintenance?`<div class="card" style="border-color:var(--red)"><b>Maintenance mode is ON</b><div class="mut">Only admins can use the app right now.</div></div>`:''}
 <div class="hero2"><small>${ic('star')} Your points</small><div class="n">${S.points}</div>
-${S.ad_pending?`<div class="btns"><button class="light" onclick="run(collectAd)">${ic('star')} Collect ${S.ad_points} point</button><button class="dark" onclick="run(watch)">${ic('play')} Open ad again</button></div>`:`<button class="dark full" onclick="run(watch)">${ic('play')} Watch an ad, get ${S.ad_points} point</button>`}
+${S.ad_pending||S.ad_started?`<div class="btns"><button class="light" onclick="run(collectNow)">${ic('star')} Collect ${S.ad_points} point</button><button class="dark" onclick="run(watch)">${ic('play')} Open ad again</button></div>`:`<button class="dark full" onclick="run(watch)">${ic('play')} Watch an ad, get ${S.ad_points} point</button>`}
 <div class="meter"><i style="width:${Math.min(100,S.ad_limit?S.ads_today/S.ad_limit*100:0)}%"></i></div><div class="meta"><span>Ads today</span><b>${S.ads_today} / ${S.ad_limit}</b></div></div>
 ${checkin()}
 <h2>${tile('gift','g2')} Rewards</h2>
@@ -356,6 +356,8 @@ async function watch(){
   try{await window.Adsgram.init({blockId:r.block}).show()}catch(e){throw new Error('Watch the full ad to earn points.')}
   for(let i=0;;i++){await new Promise(z=>setTimeout(z,1500));
     try{return await collectAd()}catch(e){if(i>=5)throw e}}}
+// Collect: the bot's /ad_done command checks the ad was really watched and then gives the points.
+async function collectNow(){if(S.ad_pending)return collectAd();const r=await api('ad/collect-link','POST');tg.openTelegramLink(r.link);setTimeout(()=>tg.close(),400)}
 async function collectAd(){const r=await api('ad/done','POST');await load();win(r.points,'Thanks for watching the ad.')}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='home')run(load)});
 
