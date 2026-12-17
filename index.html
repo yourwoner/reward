@@ -57,6 +57,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--v2);box-shadow:0 0 0 
 .seg{display:flex;gap:4px;margin:16px 0 0;padding:4px;border-radius:16px;background:#ffffff0f}
 .seg button{flex:1;min-height:38px;padding:7px;background:none;color:var(--mut);border-radius:12px}.seg button.on{background:var(--solid);color:var(--ink);box-shadow:var(--sh)}
 section[hidden]{display:none}
+input[type=range]{padding:0;height:32px;margin:14px 0 4px;border:0;background:transparent;accent-color:var(--v);cursor:pointer}
+input[type=range]:focus{box-shadow:none}
 nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:536px;margin:auto;display:flex;gap:4px;padding:6px;border-radius:24px;background:#202020f2;z-index:5}
 nav:empty{display:none}
 nav button{position:relative;flex:1;min-width:0;min-height:52px;flex-direction:column;gap:2px;padding:6px 2px;font-size:11px;border-radius:18px;background:none;color:var(--mut)}
@@ -203,19 +205,23 @@ out:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 
 let E={};
 const ic=n=>E[n]?`<span class="pe" data-e="${E[n]}"></span>`:'';
 const EC={};
-const devAnim=()=>{try{const v=localStorage.getItem('emoji_anim');return v===null?null:v==='1'}catch(e){return null}};
-const animOn=()=>{const d=devAnim();return d===null?!!(S&&S.anim):d};
-const setDevAnim=v=>{try{v===null?localStorage.removeItem('emoji_anim'):localStorage.setItem('emoji_anim',v?'1':'0')}catch(e){}toast(v===null?'Following the global setting':v?'Emoji animation on (this device)':'Emoji animation off (this device)');render()};
+const normLvl=v=>{v=Number(v);if(!isFinite(v)||v<0)return 0;return v===1?100:Math.min(100,Math.round(v))};
+const devAnim=()=>{try{const v=localStorage.getItem('emoji_anim');return v===null?null:normLvl(v)}catch(e){return null}};
+const animLvl=()=>{const d=devAnim();return d===null?normLvl(S&&S.anim):d};
+const animOn=()=>animLvl()>0;
+const animSpeed=()=>0.2+0.8*animLvl()/100;
+const lvlName=l=>l<=0?'Off (still)':l<=25?'Slight':l<=60?'Medium':'Full';
+const setDevAnim=v=>{try{v===null?localStorage.removeItem('emoji_anim'):localStorage.setItem('emoji_anim',String(normLvl(v)))}catch(e){}toast(v===null?'Following the global setting':'Emoji animation: '+lvlName(normLvl(v))+' (this device)');render()};
 const lottieLib=()=>window.lottieP||(window.lottieP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)}));
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
 function getEmoji(id,anim){const k=id+(anim?'a':'');return EC[k]||(EC[k]=(async()=>{const u='/emoji/'+id;let r=await fetch(anim?u:u+'?thumb=1');if(!r.ok)throw 0;let t=r.headers.get('content-type')||'';
   if(t.includes('webm')&&ios){r=await fetch(u+'?thumb=1');t=r.headers.get('content-type')||''}
   if(t.includes('tgsticker')){await lottieLib();return {json:await new Response((await r.blob()).stream().pipeThrough(new DecompressionStream('gzip'))).text()}}
   return {url:URL.createObjectURL(await r.blob()),video:t.includes('webm')}})())}
-function paint(el){if(el.dataset.done)return;el.dataset.done=1;const anim=animOn()?1:0;el.dataset.m=anim;
+function paint(el){if(el.dataset.done)return;el.dataset.done=1;const anim=animOn()?1:0;el.dataset.m=animLvl();const sp=animSpeed();
   getEmoji(el.dataset.e,anim).then(d=>{el.textContent='';
-    if(d.json){el.anim=lottie.loadAnimation({container:el,renderer:'svg',loop:true,autoplay:true,animationData:JSON.parse(d.json)});return}
-    const m=document.createElement(d.video?'video':'img');if(d.video)m.muted=m.loop=m.autoplay=m.playsInline=true;m.src=d.url;el.appendChild(m)}).catch(()=>{})}
+    if(d.json){el.anim=lottie.loadAnimation({container:el,renderer:'svg',loop:true,autoplay:true,animationData:JSON.parse(d.json)});el.anim.setSpeed(sp);return}
+    const m=document.createElement(d.video?'video':'img');if(d.video){m.muted=m.loop=m.autoplay=m.playsInline=true;m.defaultPlaybackRate=m.playbackRate=sp}m.src=d.url;el.appendChild(m)}).catch(()=>{})}
 new MutationObserver(()=>document.querySelectorAll('.pe:not([data-done])').forEach(paint)).observe(document.body,{childList:true,subtree:true});
 const tile=(n,g)=>`<span class="ico ${g}">${ic(n)}</span>`;
 const $=s=>document.querySelector(s);
@@ -254,13 +260,13 @@ let shown;
 function render(){
   if(shown!==tab){shown=tab;const a=$('#app');if(a.classList){a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter')}}
   $('#brand').style.display=tab==='home'?'':'none';const bp=$('#bpts');if(bp)bp.innerHTML=ic('star')+' '+S.points;
-  const keep={};document.querySelectorAll('#app .pe[data-done],#nav .pe[data-done]').forEach(e=>{if(e.dataset.m==(animOn()?1:0))(keep[e.dataset.e]=keep[e.dataset.e]||[]).push(e)});
+  const keep={};document.querySelectorAll('#app .pe[data-done],#nav .pe[data-done]').forEach(e=>{if(e.dataset.m==animLvl())(keep[e.dataset.e]=keep[e.dataset.e]||[]).push(e)});
   $('#nav').innerHTML=[['home','Home','home'],['tasks','Tasks','tasks'],['invite','Invite','users'],['profile','Profile','user'],...(S.admin?[['admin','Admin','shield']]:[])].map(([k,l,i])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';run(load)">${ic(i)}${l}${k==='tasks'&&open_tasks()?`<em class="badge">${open_tasks()}</em>`:''}</button>`).join('');
   $('#app').innerHTML=tab==='home'?home():tab==='tasks'?tasks():tab==='invite'?invite():tab==='profile'?profile():admin();if(tab==='admin')fold();
   document.querySelectorAll('#app .pe,#nav .pe').forEach(n=>{const o=keep[n.dataset.e]&&keep[n.dataset.e].pop();if(o){n.replaceWith(o);const m=o.querySelector('video');m&&m.play().catch(()=>{})}});scrollTo(0,0)}
 const OPEN=new Set();
 function fold(){document.querySelectorAll('section[data-s="manage"]').forEach(sec=>{let d;[...sec.children].forEach(c=>{if(c.tagName==='H2'){const el=document.createElement('details'),sm=document.createElement('summary');sm.append(...c.childNodes);el.append(sm);const k=sm.textContent.trim();el.open=OPEN.has(k);el.ontoggle=()=>el.open?OPEN.add(k):OPEN.delete(k);c.replaceWith(el);d=el}else if(d)d.append(c)})})}
-const setAnim=on=>run(async()=>{await api('admin/settings','POST',{emoji_anim:on?1:0});toast(on?'Emoji animation on':'Emoji animation off');await load()})
+const setAnim=l=>run(async()=>{l=normLvl(l);await api('admin/settings','POST',{emoji_anim:l});toast('Emoji animation: '+lvlName(l));await load()})
 const medal=i=>i<3&&E['medal'+(i+1)]?ic('medal'+(i+1)):'#'+(i+1);
 const board=(t,i,g,rows,val)=>`<h2>${tile(i,g)} ${t}</h2>`+(rows.length?`<div class="card" style="padding:4px 14px">`+rows.map((u,k)=>`<div class="row" style="padding:11px 0;${k?'border-top:1px solid var(--line)':''}"><div class="head"><b style="min-width:34px">${medal(k)}</b><b>${esc(u.name||'User')}${String(u.id)===String(S.me)?' (you)':''}</b></div><span class="pill">${val(u)}</span></div>`).join('')+`</div>`:`<div class="empty">${tile(i,g)}No one yet.<br>Be the first!</div>`);
 function checkin(){const c=S.checkin;if(!c)return '';const pts=n=>c.base+(Math.min(n,c.max)-1)*c.step;
@@ -406,7 +412,8 @@ ${(A.broadcasts||[]).map(b=>`<div class="mut" style="margin-top:6px">${new Date(
 ${(A.promos||[]).map(p=>`<div class="li"><div class="t"><b>${esc(p.code)}</b><div class="mut">+${p.points} pts · used ${p.used}${p.max_uses?' / '+p.max_uses:''}${p.expires_at?' · expires '+new Date(p.expires_at).toLocaleString():''}</div></div>
 <button onclick="navigator.clipboard.writeText('${esc(p.code)}').then(()=>toast('Copied'))">${ic('copy')||'Copy'}</button><button class="bad" onclick="del('promo',${p.id})">${ic('trash')||'Delete'}</button></div>`).join('')}
 </section><section data-s="emoji" ${AS==='emoji'?'':'hidden'}>
-<div class="card sw"><div><b>Emoji animation</b><div class="mut">Applies to all users</div></div><input type="checkbox" aria-label="Emoji animation" ${s.emoji_anim?'checked':''} onchange="setAnim(this.checked)"></div>
+<div class="card"><div class="row"><div><b>Emoji animation</b><div class="mut">Applies to all users. 0 = still, higher = faster</div></div><span class="pill" id="alv">${lvlName(normLvl(s.emoji_anim))}</span></div>
+<input type="range" id="arg" min="0" max="100" step="5" value="${normLvl(s.emoji_anim)}" aria-label="Emoji animation" oninput="$('#alv').textContent=lvlName(+this.value)+' · '+this.value" onchange="setAnim(this.value)"></div>
 <h2>${tile('star','g1')} Premium emoji</h2><div class="card"><div class="mut">Send /emojiid with a premium emoji to the bot, then paste the number here. Empty = no icon.</div>
 ${SLOTS.map(([k,l])=>`<div class="row" style="margin-top:8px"><span class="slot">${ic(k)}</span><span style="width:92px" class="mut">${l}</span><input id="e_${k}" inputmode="numeric" value="${esc(E[k]||'')}" style="flex:1;margin:0;min-width:0"></div>`).join('')}
 <button class="full ok" style="margin-top:14px" onclick="run(saveEmoji)">${ic('check')} Save emoji</button></div>
