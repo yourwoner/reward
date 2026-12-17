@@ -272,7 +272,7 @@ app.all('/api/bot/ad', botAuth, wrap(async (req, res) => {
     const s = await settings();
     if (await banOf(id)) return res.json({ ok: true, found: false });
     if (await adsToday(id) >= s.daily_ad_limit) return res.json({ ok: true, found: false, limit: true });
-    const c = await q(`UPDATE ad_views SET done=true WHERE token=$2 AND user_id=$1 AND confirmed AND NOT done AND started>now()-interval '${AD_WINDOW}' RETURNING 1`, [id, token]);
+    const c = await q(`UPDATE ad_views SET done=true WHERE token=$2 AND user_id=$1 AND confirmed AND NOT done AND started>now()-interval '${AD_WINDOW}' AND started<now()-make_interval(secs => $3) RETURNING 1`, [id, token, Math.max(10, s.ad_seconds)]);
     if (!c.rowCount) return res.json({ ok: true, found: false });
     const pts = Math.max(1, s.ad_points);
     await q('UPDATE users SET points=points+$1 WHERE id=$2', [pts, id]);
