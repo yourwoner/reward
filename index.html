@@ -203,13 +203,16 @@ out:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 
 let E={};
 const ic=n=>E[n]?`<span class="pe" data-e="${E[n]}"></span>`:'';
 const EC={};
+const devAnim=()=>{try{const v=localStorage.getItem('emoji_anim');return v===null?null:v==='1'}catch(e){return null}};
+const animOn=()=>{const d=devAnim();return d===null?!!(S&&S.anim):d};
+const setDevAnim=v=>{try{v===null?localStorage.removeItem('emoji_anim'):localStorage.setItem('emoji_anim',v?'1':'0')}catch(e){}toast(v===null?'Following the global setting':v?'Emoji animation on (this device)':'Emoji animation off (this device)');render()};
 const lottieLib=()=>window.lottieP||(window.lottieP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)}));
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
 function getEmoji(id,anim){const k=id+(anim?'a':'');return EC[k]||(EC[k]=(async()=>{const u='/emoji/'+id;let r=await fetch(anim?u:u+'?thumb=1');if(!r.ok)throw 0;let t=r.headers.get('content-type')||'';
   if(t.includes('webm')&&ios){r=await fetch(u+'?thumb=1');t=r.headers.get('content-type')||''}
   if(t.includes('tgsticker')){await lottieLib();return {json:await new Response((await r.blob()).stream().pipeThrough(new DecompressionStream('gzip'))).text()}}
   return {url:URL.createObjectURL(await r.blob()),video:t.includes('webm')}})())}
-function paint(el){if(el.dataset.done)return;el.dataset.done=1;const anim=S&&S.anim?1:0;el.dataset.m=anim;
+function paint(el){if(el.dataset.done)return;el.dataset.done=1;const anim=animOn()?1:0;el.dataset.m=anim;
   getEmoji(el.dataset.e,anim).then(d=>{el.textContent='';
     if(d.json){el.anim=lottie.loadAnimation({container:el,renderer:'svg',loop:true,autoplay:true,animationData:JSON.parse(d.json)});return}
     const m=document.createElement(d.video?'video':'img');if(d.video)m.muted=m.loop=m.autoplay=m.playsInline=true;m.src=d.url;el.appendChild(m)}).catch(()=>{})}
@@ -251,7 +254,7 @@ let shown;
 function render(){
   if(shown!==tab){shown=tab;const a=$('#app');if(a.classList){a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter')}}
   $('#brand').style.display=tab==='home'?'':'none';const bp=$('#bpts');if(bp)bp.innerHTML=ic('star')+' '+S.points;
-  const keep={};document.querySelectorAll('#app .pe[data-done],#nav .pe[data-done]').forEach(e=>{if(e.dataset.m==(S.anim?1:0))(keep[e.dataset.e]=keep[e.dataset.e]||[]).push(e)});
+  const keep={};document.querySelectorAll('#app .pe[data-done],#nav .pe[data-done]').forEach(e=>{if(e.dataset.m==(animOn()?1:0))(keep[e.dataset.e]=keep[e.dataset.e]||[]).push(e)});
   $('#nav').innerHTML=[['home','Home','home'],['tasks','Tasks','tasks'],['invite','Invite','users'],['profile','Profile','user'],...(S.admin?[['admin','Admin','shield']]:[])].map(([k,l,i])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';run(load)">${ic(i)}${l}${k==='tasks'&&open_tasks()?`<em class="badge">${open_tasks()}</em>`:''}</button>`).join('');
   $('#app').innerHTML=tab==='home'?home():tab==='tasks'?tasks():tab==='invite'?invite():tab==='profile'?profile():admin();if(tab==='admin')fold();
   document.querySelectorAll('#app .pe,#nav .pe').forEach(n=>{const o=keep[n.dataset.e]&&keep[n.dataset.e].pop();if(o){n.replaceWith(o);const m=o.querySelector('video');m&&m.play().catch(()=>{})}});scrollTo(0,0)}
@@ -318,7 +321,7 @@ function taskCard(t){
 function tasks(){return `<div class="bar2"><div class="tt"><b>Tasks ${ic('tasks')}</b><small>${open_tasks()} open now</small></div><button onclick="startAdd()">+ Add task</button></div>
 ${promoCard()}
 ${addBox()}
-${(S.tasks||[]).length?S.tasks.map(taskCard).join(''):`<div class="empty">No tasks yet.<br>Check back soon.</div>`}`}
+${(S.tasks||[]).length?[...S.tasks].sort((a,b)=>((a.done||a.already)&&!a.mine?1:0)-((b.done||b.already)&&!b.mine?1:0)).map(taskCard).join(''):`<div class="empty">No tasks yet.<br>Check back soon.</div>`}`}
 function profile(){if(!PR)return '<p class="mut">Loading...</p>';const p=PR,uu=(tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};
   const row=(k,v)=>`<div class="row" style="padding:10px 0;border-top:1px solid var(--line)"><span class="mut">${k}</span><b>${v}</b></div>`;
   const link=`https://t.me/${S.bot}?start=ref_${S.me}`;
@@ -404,6 +407,7 @@ ${(A.promos||[]).map(p=>`<div class="li"><div class="t"><b>${esc(p.code)}</b><di
 <button onclick="navigator.clipboard.writeText('${esc(p.code)}').then(()=>toast('Copied'))">${ic('copy')||'Copy'}</button><button class="bad" onclick="del('promo',${p.id})">${ic('trash')||'Delete'}</button></div>`).join('')}
 </section><section data-s="emoji" ${AS==='emoji'?'':'hidden'}>
 <div class="card sw"><div><b>Emoji animation</b><div class="mut">Applies to all users</div></div><input type="checkbox" aria-label="Emoji animation" ${s.emoji_anim?'checked':''} onchange="setAnim(this.checked)"></div>
+<div class="card sw"><div><b>Animate on this device</b><div class="mut">Only for you. ${devAnim()===null?'Following the global setting.':'<a href="#" onclick="setDevAnim(null);return false">Follow global setting</a>'}</div></div><input type="checkbox" aria-label="Animate emoji on this device" ${animOn()?'checked':''} onchange="setDevAnim(this.checked)"></div>
 <h2>${tile('star','g1')} Premium emoji</h2><div class="card"><div class="mut">Send /emojiid with a premium emoji to the bot, then paste the number here. Empty = no icon.</div>
 ${SLOTS.map(([k,l])=>`<div class="row" style="margin-top:8px"><span class="slot">${ic(k)}</span><span style="width:92px" class="mut">${l}</span><input id="e_${k}" inputmode="numeric" value="${esc(E[k]||'')}" style="flex:1;margin:0;min-width:0"></div>`).join('')}
 <button class="full ok" style="margin-top:14px" onclick="run(saveEmoji)">${ic('check')} Save emoji</button></div>
