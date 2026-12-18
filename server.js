@@ -267,7 +267,14 @@ app.all('/api/bot/start', botAuth, wrap(async (req, res) => {
 // Called by the bot when the user finished the ad in Telebot Creator.
 app.all('/api/bot/ad', botAuth, wrap(async (req, res) => {
   const b = botData(req), id = Number(b.user_id), token = String(b.token || '').replace(/^ad_/, '');
-  if (!id || (!token && !b.credit)) return fail(res, 'user_id and token are required');
+  // info=1: the bot asks how many points one ad gives (admin setting), so the text is never hard-coded.
+  if (b.info) return res.json({ ok: true, points: Math.max(1, (await settings()).ad_points) });
+  if (!id || (!token && !b.credit && !b.check)) return fail(res, 'user_id and token are required');
+  // check=1: is this ad view still open (not rewarded yet)? Used by /ad_check to send the "watch the ad again" warning.
+  if (b.check) {
+    const o = await q(`SELECT 1 FROM ad_views WHERE user_id=$1 AND NOT done AND started>now()-interval '${AD_WINDOW}' AND ($2='' OR token=$2) LIMIT 1`, [id, token]);
+    return res.json({ ok: true, open: o.rowCount > 0 });
+  }
   // credit=1: called by /ad_watched (the tbcads 'then' command) right after libs.tbcads.claim() was True.
   // Gives the points straight into this database, once. Token is optional: without it the user's latest open ad view is used.
   if (b.credit) {
