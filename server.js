@@ -353,6 +353,7 @@ app.all('/api/bot/menu', botAuth, wrap(async (req, res) => {
   const b = botData(req), id = Number(b.user_id), view = String(b.view || '');
   const out = t => res.type('text/plain').send(t);
   if (!id) return out('Something went wrong. Send /start and try again.');
+  if (view === 'name') return out(escH(((await q('SELECT name FROM users WHERE id=$1', [id])).rows[0] || {}).name || ''));
   const ban = await banOf(id);
   if (ban) return out(`🚫 <b>You are banned</b>\n\nReason: ${escH(ban.reason || 'Account banned.')}`);
   const s = await settings();
