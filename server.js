@@ -346,6 +346,52 @@ app.get('/rimg/:id', wrap(async (req, res) => {
 }));
 
 // /ban and /unban from the Telebot bot. admin_id must be listed in ADMIN_IDS.
+// ---- Main menu of the bot: the bot asks for ready-made text (plain text, Telegram HTML) and just sends it. ----
+// GET /api/bot/menu?key=SECRET&user_id=ID&view=balance|leaderboard|tasks|invite|watch
+// For view=watch the first line is "TOKEN:<ad token>" when an ad can start (the bot saves it, then runs Wach_ads).
+app.all('/api/bot/menu', botAuth, wrap(async (req, res) => {
+  const b = botData(req), id = Number(b.user_id), view = String(b.view || '');
+  const out = t => res.type('text/plain').send(t);
+  if (!id) return out('Something went wrong. Send /start and try again.');
+  const ban = await banOf(id);
+  if (ban) return out(`🚫 <b>You are banned</b>\n\nReason: ${escH(ban.reason || 'Account banned.')}`);
+  const s = await settings();
+  const me = (await q('SELECT name,points FROM users WHERE id=$1', [id])).rows[0];
+  if (!me) return out('Send /start first.');
+  const bot = process.env.BOT_USERNAME;
+  if (view === 'balance') {
+    const [rk, inv, today, td] = await Promise.all([
+      q('SELECT count(*)+1 AS r FROM users WHERE points>$1 AND id NOT IN (SELECT id FROM bans)', [me.points]),
+      invitesOf(id), adsToday(id), q('SELECT count(*) FROM task_done WHERE user_id=$1', [id])]);
+    return out(`💰 <b>Your balance</b>\n\nPoints: <b>${me.points}</b>\nRank: <b>#${rk.rows[0].r}</b>\nInvited friends: <b>${inv}</b>\nAds today: <b>${today}/${s.daily_ad_limit}</b>\nTasks done: <b>${td.rows[0].count}</b>`);
+  }
+  if (view === 'leaderboard') {
+    const top = (await q('SELECT id,name,points FROM users WHERE points>0 AND id NOT IN (SELECT id FROM bans) ORDER BY points DESC, id LIMIT 10')).rows;
+    const medal = ['🥇', '🥈', '🥉'];
+    const lines = top.map((u, i) => `${medal[i] || (i + 1) + '.'} ${escH(u.name || 'User')} — <b>${u.points}</b>${u.id === id ? ' (you)' : ''}`);
+    const rk = (await q('SELECT count(*)+1 AS r FROM users WHERE points>$1 AND id NOT IN (SELECT id FROM bans)', [me.points])).rows[0].r;
+    return out(`🏆 <b>Leaderboard</b>\n\n${lines.join('\n') || 'No one yet.'}\n\nYour rank: <b>#${rk}</b> (${me.points} points)`);
+  }
+  if (view === 'tasks') {
+    const t = (await q('SELECT t.title,t.points,(d.user_id IS NOT NULL) AS done FROM tasks t LEFT JOIN task_done d ON d.task_id=t.id AND d.user_id=$1 WHERE t.active ORDER BY t.id DESC LIMIT 12', [id])).rows;
+    const lines = t.map(x => `${x.done ? '✅' : '⬜'} ${escH(x.title)} — <b>+${x.points}</b>`);
+    return out(`📋 <b>Tasks</b>\n\n${lines.join('\n') || 'No tasks right now.'}\n\nOpen the app to complete a task.`);
+  }
+  if (view === 'invite') {
+    const inv = await invitesOf(id);
+    return out(`👥 <b>Invite friends</b>\n\nYou get <b>+${s.invite_points}</b> points for every friend who joins and verifies with your link.\n\nYour link:\nhttps://t.me/${escH(bot)}?start=ref_${id}\n\nInvited so far: <b>${inv}</b>`);
+  }
+  if (view === 'watch') {
+    const today = await adsToday(id);
+    if (today >= s.daily_ad_limit) return out(`📺 <b>Daily ad limit reached</b> (${today}/${s.daily_ad_limit}).\n\nCome back tomorrow.`);
+    await q('DELETE FROM ad_views WHERE user_id=$1 AND NOT done', [id]);
+    const token = crypto.randomBytes(12).toString('hex');
+    await q('INSERT INTO ad_views(token,user_id,ad_id) VALUES($1,$2,0)', [token, id]);
+    return out(`TOKEN:${token}`);
+  }
+  out('Unknown menu.');
+}));
+
 app.all('/api/bot/:action(ban|unban)', botAuth, wrap(async (req, res) => {
   const b = botData(req), id = Number(b.user_id);
   if (!ADMINS.includes(String(b.admin_id))) return fail(res, 'Admins only', 403);
