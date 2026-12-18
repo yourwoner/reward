@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS ad_views(token TEXT PRIMARY KEY, user_id BIGINT, ad_i
 CREATE TABLE IF NOT EXISTS rewards(id SERIAL PRIMARY KEY, title TEXT, body TEXT, image_id INT, cost INT, active BOOL DEFAULT true);
 ALTER TABLE rewards ADD COLUMN IF NOT EXISTS min_invites INT NOT NULL DEFAULT 0;
 ALTER TABLE ad_views ADD COLUMN IF NOT EXISTS confirmed BOOL NOT NULL DEFAULT false;
+ALTER TABLE ad_views ADD COLUMN IF NOT EXISTS shown TIMESTAMPTZ;
 CREATE TABLE IF NOT EXISTS claims(id SERIAL PRIMARY KEY, user_id BIGINT, reward_id INT, title TEXT, cost INT, status TEXT DEFAULT 'pending', created_at TIMESTAMPTZ DEFAULT now());
 CREATE TABLE IF NOT EXISTS tasks(id SERIAL PRIMARY KEY, type TEXT, title TEXT, body TEXT, image_id INT, channel TEXT, link TEXT, points INT, active BOOL DEFAULT true);
 CREATE TABLE IF NOT EXISTS task_done(user_id BIGINT, task_id INT, PRIMARY KEY(user_id, task_id));
@@ -267,12 +268,17 @@ app.all('/api/bot/start', botAuth, wrap(async (req, res) => {
 app.all('/api/bot/ad', botAuth, wrap(async (req, res) => {
   const b = botData(req), id = Number(b.user_id), token = String(b.token || '').replace(/^ad_/, '');
   if (!id || !token) return fail(res, 'user_id and token are required');
-  // collect=1: the bot's /ad_done only calls this after libs.tbcads.claim() said the ad was watched. Points are given once per token, and not before 10 seconds have passed.
+  // shown=1: the bot has just put the ad on the user's screen. The clock for the minimum watch time starts here (only once per token).
+  if (b.shown) {
+    const r0 = await q(`UPDATE ad_views SET shown=COALESCE(shown, now()) WHERE token=$2 AND user_id=$1 AND NOT done AND started>now()-interval '${AD_WINDOW}' RETURNING 1`, [id, token]);
+    return res.json({ ok: true, found: r0.rowCount > 0 });
+  }
+  // collect=1: points only if the ad was confirmed by /ad_watched (tbcads 'then' command, which runs claim()), or shown=1 was sent 10+ seconds ago (Watch Ad / Done flow). Points are given once per token, and only 10+ seconds after the bot showed the ad (shown=1).
   if (b.collect) {
     const s = await settings();
     if (await banOf(id)) return res.json({ ok: true, found: false });
     if (await adsToday(id) >= s.daily_ad_limit) return res.json({ ok: true, found: false, limit: true });
-    const c = await q(`UPDATE ad_views SET done=true WHERE token=$2 AND user_id=$1 AND NOT done AND started>now()-interval '${AD_WINDOW}' AND started<now()-make_interval(secs => $3) RETURNING 1`, [id, token, Math.max(10, s.ad_seconds)]);
+    const c = await q(`UPDATE ad_views SET done=true WHERE token=$2 AND user_id=$1 AND NOT done AND started>now()-interval '${AD_WINDOW}' AND (confirmed OR (shown IS NOT NULL AND shown<now()-make_interval(secs => $3))) RETURNING 1`, [id, token, Math.max(10, s.ad_seconds)]);
     if (!c.rowCount) return res.json({ ok: true, found: false });
     const pts = Math.max(1, s.ad_points);
     await q('UPDATE users SET points=points+$1 WHERE id=$2', [pts, id]);
@@ -372,7 +378,9 @@ app.post('/api/ad/start', auth, wrap(async (req, res) => {
 }));
 
 app.post('/api/ad/collect-link', auth, wrap(async (req, res) => {
-  res.json({ ok: true, link: `https://t.me/${process.env.BOT_USERNAME}?start=ad_done` });
+  const v = (await q(`SELECT token FROM ad_views WHERE user_id=$1 AND NOT done AND started>now()-interval '${AD_WINDOW}' ORDER BY started DESC LIMIT 1`, [req.u.id])).rows[0];
+  if (!v) return fail(res, 'Tap "Watch an ad" first.');
+  res.json({ ok: true, link: `https://t.me/${process.env.BOT_USERNAME}?start=ad_${v.token}` });
 }));
 app.post('/api/ad/done', auth, wrap(async (req, res) => {
   const s = await settings();
