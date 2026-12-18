@@ -267,7 +267,19 @@ app.all('/api/bot/start', botAuth, wrap(async (req, res) => {
 // Called by the bot when the user finished the ad in Telebot Creator.
 app.all('/api/bot/ad', botAuth, wrap(async (req, res) => {
   const b = botData(req), id = Number(b.user_id), token = String(b.token || '').replace(/^ad_/, '');
-  if (!id || !token) return fail(res, 'user_id and token are required');
+  if (!id || (!token && !b.credit)) return fail(res, 'user_id and token are required');
+  // credit=1: called by /ad_watched (the tbcads 'then' command) right after libs.tbcads.claim() was True.
+  // Gives the points straight into this database, once. Token is optional: without it the user's latest open ad view is used.
+  if (b.credit) {
+    const s = await settings();
+    if (await banOf(id)) return res.json({ ok: true, found: false });
+    if (await adsToday(id) >= s.daily_ad_limit) return res.json({ ok: true, found: false, limit: true });
+    const c = await q(`UPDATE ad_views SET confirmed=true, done=true WHERE NOT done AND token=(SELECT token FROM ad_views WHERE user_id=$1 AND NOT done AND started>now()-interval '${AD_WINDOW}' AND ($2='' OR token=$2) ORDER BY started DESC LIMIT 1) RETURNING 1`, [id, token]);
+    if (!c.rowCount) return res.json({ ok: true, found: false });
+    const pts = Math.max(1, s.ad_points);
+    await q('UPDATE users SET points=points+$1 WHERE id=$2', [pts, id]);
+    return res.json({ ok: true, found: true, points: pts });
+  }
   // shown=1: the bot has just put the ad on the user's screen. The clock for the minimum watch time starts here (only once per token).
   if (b.shown) {
     const r0 = await q(`UPDATE ad_views SET shown=COALESCE(shown, now()) WHERE token=$2 AND user_id=$1 AND NOT done AND started>now()-interval '${AD_WINDOW}' RETURNING 1`, [id, token]);
