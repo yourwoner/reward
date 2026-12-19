@@ -179,6 +179,15 @@ section[data-s]>h2{margin:24px 0 14px}
 details{margin-bottom:12px}details>.card,details>.li{margin-top:0}details>.card:last-child,details>.li:last-child{margin-bottom:14px}
 .sw{padding:4px 2px}.sw .mut{margin-top:2px}
 .grp{margin:22px 0 12px}
+
+/* bottom tab bar: label reveal - only the active tab shows its name */
+nav{gap:4px;padding:6px}
+nav button{flex:1 1 0;flex-direction:row;gap:0;min-height:50px;padding:0 4px;font-size:13px;font-weight:700;overflow:hidden;color:var(--mut);transition:flex-grow .38s var(--ease),gap .38s var(--ease),background-color .25s,color .25s}
+nav button .lbl{display:block;max-width:0;opacity:0;white-space:nowrap;overflow:hidden;transition:max-width .38s var(--ease),opacity .25s}
+nav button.on{flex-grow:2.4;gap:7px;background:var(--v);color:#101010}
+nav button.on .lbl{max-width:96px;opacity:1}
+nav svg{width:24px;height:24px}
+nav .pe{width:26px;height:26px}
 </style></head><body>
 <header class="brand" id="brand" hidden></header><div class="wrap" id="app"></div><div id="ov"></div><div id="toast"></div>
 <div id="sp"><div class="sp-in"><div class="sp-logo"><i></i><i></i><img src="/bot-logo" alt="" onerror="this.remove()"></div>
@@ -256,16 +265,27 @@ let S={},A=null,PR=null,tab='home',first=true;
 async function load(){S=await api('home');E=S.emojis||{};if(tab==='admin')A=await api('admin/data');if(tab==='profile')PR=await api('profile');render();
   if(first&&tab==='home'){first=false;const e=$('.hero2 .n');if(e){const to=S.points,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/700);e.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)}}}
 const open_tasks=()=>(S.tasks||[]).filter(t=>!t.done&&!t.mine&&!t.already).length;
+
+// ---------- Bottom tab bar: label reveal (icons only, the active tab opens to show its name) ----------
+const navIc=i=>ic(i)||(P[i]?`<svg viewBox="0 0 24 24">${P[i]}</svg>`:'');
+function drawNav(){
+  const items=[['home','Home','home'],['tasks','Tasks','tasks'],['invite','Invite','users'],['profile','Profile','user'],...(S.admin?[['admin','Admin','shield']]:[])],nv=$('#nav'),key=items.map(x=>x[0]+(E[x[2]]||'')).join();
+  if(nv.dataset.k===key&&nv.children.length===items.length){
+    [...nv.children].forEach((b,n)=>{const k=items[n][0];b.classList.toggle('on',tab===k);const c=k==='tasks'?open_tasks():0;let bd=b.querySelector('.badge');
+      if(c){if(!bd){bd=document.createElement('em');bd.className='badge';b.appendChild(bd)}bd.textContent=c}else if(bd)bd.remove()});
+    return}
+  nv.dataset.k=key;
+  nv.innerHTML=items.map(([k,l,i])=>`<button class="${tab===k?'on':''}" aria-label="${l}" onclick="tab='${k}';drawNav();run(load)">${navIc(i)}<span class="lbl">${l}</span>${k==='tasks'&&open_tasks()?`<em class="badge">${open_tasks()}</em>`:''}</button>`).join('')}
 let shown;
 function render(){
   if(shown!==tab){shown=tab;const a=$('#app');if(a.classList){a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter')}}
   $('#brand').style.display=tab==='home'?'':'none';const bp=$('#bpts');if(bp)bp.innerHTML=ic('star')+' '+S.points;
   const keep={};document.querySelectorAll('#app .pe[data-done],#nav .pe[data-done]').forEach(e=>{if(e.dataset.m==animLvl())(keep[e.dataset.e]=keep[e.dataset.e]||[]).push(e)});
-  $('#nav').innerHTML=[['home','Home','home'],['tasks','Tasks','tasks'],['invite','Invite','users'],['profile','Profile','user'],...(S.admin?[['admin','Admin','shield']]:[])].map(([k,l,i])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';run(load)">${ic(i)}${l}${k==='tasks'&&open_tasks()?`<em class="badge">${open_tasks()}</em>`:''}</button>`).join('');
-  $('#app').innerHTML=tab==='home'?home():tab==='tasks'?tasks():tab==='invite'?invite():tab==='profile'?profile():admin();if(tab==='admin')fold();
+  drawNav();
+  $('#app').innerHTML=tab==='home'?home():tab==='tasks'?tasks():tab==='invite'?invite():tab==='profile'?profile():admin();if(tab==='admin'){fold();drawUsers()}
   document.querySelectorAll('#app .pe,#nav .pe').forEach(n=>{const o=keep[n.dataset.e]&&keep[n.dataset.e].pop();if(o){n.replaceWith(o);const m=o.querySelector('video');m&&m.play().catch(()=>{})}});scrollTo(0,0)}
 const OPEN=new Set();
-function fold(){document.querySelectorAll('section[data-s="manage"]').forEach(sec=>{let d;[...sec.children].forEach(c=>{if(c.tagName==='H2'){const el=document.createElement('details'),sm=document.createElement('summary');sm.append(...c.childNodes);el.append(sm);const k=sm.textContent.trim();el.open=OPEN.has(k);el.ontoggle=()=>el.open?OPEN.add(k):OPEN.delete(k);c.replaceWith(el);d=el}else if(d)d.append(c)})})}
+function fold(){document.querySelectorAll('section[data-s="manage"]').forEach(sec=>{let d;[...sec.children].forEach(c=>{if(c.tagName==='H2'){const el=document.createElement('details'),sm=document.createElement('summary');sm.append(...c.childNodes);el.append(sm);const k=sm.textContent.trim();el.open=OPEN.has(k);el.ontoggle=()=>{if(el.open){OPEN.clear();OPEN.add(k);sec.querySelectorAll('details').forEach(o=>{if(o!==el&&o.open)o.open=false});setTimeout(()=>sm.scrollIntoView({block:'start',behavior:'smooth'}),80)}else OPEN.delete(k)};c.replaceWith(el);d=el}else if(d)d.append(c)})})}
 const setAnim=l=>run(async()=>{l=normLvl(l);await api('admin/settings','POST',{emoji_anim:l});toast('Emoji animation: '+lvlName(l));await load()})
 const medal=i=>i<3&&E['medal'+(i+1)]?ic('medal'+(i+1)):'#'+(i+1);
 const board=(t,i,g,rows,val)=>`<h2>${tile(i,g)} ${t}</h2>`+(rows.length?`<div class="card" style="padding:4px 14px">`+rows.map((u,k)=>`<div class="row" style="padding:11px 0;${k?'border-top:1px solid var(--line)':''}"><div class="head"><b style="min-width:34px">${medal(k)}</b><b>${esc(u.name||'User')}${String(u.id)===String(S.me)?' (you)':''}</b></div><span class="pill">${val(u)}</span></div>`).join('')+`</div>`:`<div class="empty">${tile(i,g)}No one yet.<br>Be the first!</div>`);
@@ -286,13 +306,14 @@ ${S.maintenance?`<div class="card" style="border-color:var(--red)"><b>Maintenanc
 ${S.ad_pending||S.ad_started?`<div class="btns"><button class="light" onclick="run(collectNow)">${ic('star')} Collect ${S.ad_points} point</button><button class="dark" onclick="run(watch)">${ic('play')} Open ad again</button></div>`:`<button class="dark full" onclick="run(watch)">${ic('play')} Watch an ad, get ${S.ad_points} point</button>`}
 <div class="meter"><i style="width:${Math.min(100,S.ad_limit?S.ads_today/S.ad_limit*100:0)}%"></i></div><div class="meta"><span>Ads today</span><b>${S.ads_today} / ${S.ad_limit}</b></div></div>
 ${checkin()}
+${contestCard()}
 <h2>${tile('gift','g2')} Rewards</h2>
-${(S.rewards||[]).length?(S.rewards||[]).map((r,i)=>{const mi=r.min_invites||0,need=Math.max(r.cost,r.min_points||0),np=Math.max(0,need-S.points),ni=Math.max(0,mi-S.invites),ok=!np&&!ni,pc=Math.min(100,S.points/need*100),pi=mi?Math.min(100,S.invites/mi*100):100;
-const lbl=ok?ic('gift')+' Claim reward':[np?np+' more points':'',ni?ni+' more invites':''].filter(Boolean).join(' + ')+' needed';
+${(S.rewards||[]).length?(S.rewards||[]).map((r,i)=>{const mi=r.min_invites||0,need=Math.max(r.cost,r.min_points||0),np=Math.max(0,need-S.points),ni=Math.max(0,mi-S.invites),oa=r.opens_at?new Date(r.opens_at).getTime():0,wait=oa>Date.now(),ok=!np&&!ni&&!wait,pc=Math.min(100,S.points/need*100),pi=mi?Math.min(100,S.invites/mi*100):100;
+const lbl=ok?ic('gift')+' Claim reward':wait&&!np&&!ni?'Opens in <span class="cd" data-end="'+oa+'">'+fmtCd(oa-Date.now())+'</span>':[np?np+' more points':'',ni?ni+' more invites':''].filter(Boolean).join(' + ')+(np||ni?' needed':'')+(wait&&(np||ni)?' · opens '+new Date(oa).toLocaleString():'');
 return `<div class="card">${r.image?`<img class="ph" src="/rimg/${r.id}" alt="" onerror="this.remove()">`:img(r.image_id,i)}
 <div class="row"><b style="font-size:16px">${esc(r.title)}</b><span><span class="pill">${ic('star')}${r.cost}</span>${mi?` <span class="pill">${ic('users')}${mi}</span>`:''}</span></div>
 <div class="mut" style="margin-top:4px">${esc(r.body)}</div>
-<div class="mut" style="margin-top:8px">Points ${Math.min(S.points,need)} / ${need}</div><div class="bar"><i style="width:${pc}%"></i></div>
+${oa?`<div class="mut" style="margin-top:8px">${wait?'Opens':'Opened'}: ${new Date(oa).toLocaleString()}</div>`:''}<div class="mut" style="margin-top:8px">Points ${Math.min(S.points,need)} / ${need}</div><div class="bar"><i style="width:${pc}%"></i></div>
 ${mi?`<div class="mut">Invites ${Math.min(S.invites,mi)} / ${mi}</div><div class="bar"><i style="width:${pi}%"></i></div>`:''}
 <button class="full ${ok?'ok':'soft'}" ${ok?'':'disabled'} onclick="run(()=>claim(${r.id}))">${lbl}</button></div>`}).join('')
 :`<div class="empty">${tile('gift','g2')}No rewards yet.<br>Check back soon.</div>`}
@@ -337,7 +358,7 @@ function profile(){if(!PR)return '<p class="mut">Loading...</p>';const p=PR,uu=(
 <div class="st3" style="margin-bottom:12px">${[[p.points,'Points'],[p.invites,'Invites'],[p.ads_total,'Ads watched']].map(([n,l])=>`<div class="card mini"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
 <div class="card" style="padding:4px 14px">${row('Name',esc(p.name))}${row('Username',p.username?'@'+esc(p.username):'-')}${row('Telegram ID',esc(p.id))}${row('Joined',new Date(p.created_at).toLocaleDateString())}
 ${row('Points rank','#'+p.rank_points)}${row('Invites rank',p.invites?'#'+p.rank_invites:'-')}${row('Ads today',p.ads_today+' / '+S.ad_limit)}${row('Ads watched (total)',p.ads_total)}${row('Tasks completed',p.tasks_done)}${row('Invited by',p.invited_by_name?esc(p.invited_by_name):'-')}</div>
-<h2>${tile('inbox','g4')} My claims</h2>${(p.claims||[]).length?p.claims.map(c=>`<div class="card"><div class="row"><b>${esc(c.title)}</b><span class="pill">${ic('star')}${c.cost}</span></div><div class="row" style="margin-top:8px"><span class="mut">Sent to admin</span><span class="mut">${new Date(c.created_at).toLocaleDateString()}</span></div></div>`).join(''):`<div class="empty">${tile('inbox','g4')}No claims yet.</div>`}`}
+<h2>${tile('inbox','g4')} My claims</h2>${(p.claims||[]).length?p.claims.map(c=>`<div class="card"><div class="row"><b>${esc(c.title)}</b><span class="pill">${ic('star')}${c.cost}</span></div><div class="row" style="margin-top:8px">${c.status==='approved'?`<span class="st approved">Delivered</span>`:`<span class="mut">Sent to admin</span>`}<span class="mut">${new Date(c.created_at).toLocaleDateString()}</span></div></div>`).join(''):`<div class="empty">${tile('inbox','g4')}No claims yet.</div>`}`}
 async function claim(id){await api('reward/'+id+'/claim','POST');await load();contact()}
 function contact(){const o=$('#ov');o.className='';o.style.display='block';
   o.innerHTML=`<div class="center"><div><span class="ico g3" style="width:64px;height:64px;margin:0 auto 16px">${ic('gift')}</span><h2 style="justify-content:center;margin:0 0 8px">Claim sent!</h2>
@@ -357,7 +378,7 @@ async function watch(){
   for(let i=0;;i++){await new Promise(z=>setTimeout(z,1500));
     try{return await collectAd()}catch(e){if(i>=5)throw e}}}
 // Collect: the bot's /ad_done command checks the ad was really watched and then gives the points.
-async function collectNow(){if(S.ad_pending)return collectAd();const r=await api('ad/collect-link','POST');tg.openTelegramLink(r.link);setTimeout(()=>tg.close(),400)}
+async function collectNow(){if(S.ad_pending||S.adsgram)return collectAd();const r=await api('ad/collect-link','POST');tg.openTelegramLink(r.link);setTimeout(()=>tg.close(),400)}
 async function collectAd(){const r=await api('ad/done','POST');await load();win(r.points,'Thanks for watching the ad.')}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='home')run(load)});
 
@@ -369,8 +390,9 @@ function upImg(id){const f=$('#'+id).files[0];if(!f)return null;
 const v=id=>$('#'+id).value;
 const del=(k,id)=>run(async()=>{await api('admin/'+k+'/'+id,'DELETE');await load()});
 const add=(k,body)=>run(async()=>{await api('admin/'+k,'POST',body);toast('Saved');await load()});
-const addReward=()=>run(async()=>add('reward',{title:v('rt'),body:v('rb'),cost:v('rc'),min_invites:v('rm'),min_points:v('rn'),image:v('ri')}));
-const saveSet=()=>add('settings',{ad_points:v('s0'),invite_points:v('s2'),daily_ad_limit:v('s3'),checkin_base:v('s5'),checkin_step:v('s6'),checkin_max:v('s7'),maintenance:$('#s8').checked?1:0,user_task_min:v('u1'),user_task_points:v('u2'),user_task_cost:v('u4'),post_tasks:$('#pt').checked?1:0,post_promos:$('#pp').checked?1:0,maintenance_msg:v('mmsg')});
+const opensAt=()=>{const d=v('rd'),t=v('rtm');if(!d){if(t)throw new Error('Choose the day too');return ''}const x=new Date(d+'T'+(t||'00:00'));if(isNaN(x))throw new Error('Invalid day or time');return x.toISOString()};
+const addReward=()=>run(async()=>{if(!v('rt').trim())throw new Error('Enter a title');if(!(Number(v('rc'))>=1))throw new Error('Enter the points price');await add('reward',{title:v('rt'),body:v('rb'),cost:v('rc'),min_invites:v('rm'),opens_at:opensAt(),image:v('ri')})});
+const saveSet=()=>add('settings',{ad_points:v('s0'),invite_points:v('s2'),daily_ad_limit:v('s3'),checkin_base:v('s5'),checkin_step:v('s6'),checkin_max:v('s7'),maintenance:$('#s8').checked?1:0,user_task_min:v('u1'),user_task_points:v('u2'),user_task_cost:v('u4'),post_tasks:$('#pt').checked?1:0,post_promos:$('#pp').checked?1:0,post_contests:$('#pcn').checked?1:0,maintenance_msg:v('mmsg')});
 const SLOTS=[['home','Home'],['tasks','Tasks'],['user','Profile'],['shield','Admin'],['star','Points'],['gift','Reward'],['users','Invites'],['play','Watch ad'],['send','Send'],['check','Done'],['fire','Streak'],['inbox','Claims'],['set','Settings'],['ban','Banned'],['medal1','1st place'],['medal2','2nd place'],['medal3','3rd place'],['bot','Bot task'],['share','Share'],['copy','Copy'],['plus','Add'],['trash','Delete'],['out','Open link'],['x','Close']];
 async function saveEmoji(){const emojis={};SLOTS.forEach(([k])=>emojis[k]=v('e_'+k).trim());if(Object.values(emojis).some(x=>x&&!/^\d{5,25}$/.test(x)))throw new Error('An emoji ID must be numbers only');await api('admin/settings','POST',{emojis});toast('Saved');await load()}
 const addPromo=()=>run(async()=>{const r=await api('admin/promo','POST',{code:v('pcode'),points:v('ppts'),max_uses:v('pmax'),hours:v('phrs')});toast('Code '+r.code+' created. '+(r.post?posted(r.post):''));await load()});
@@ -394,8 +416,11 @@ function admin(){if(!A)return '<p class="mut">Loading...</p>';const s=A.settings
 <div class="st3">${[[A.users,'Users'],[(A.rewards||[]).length,'Rewards'],[(A.tasks||[]).length,'Tasks']].map(([n,l])=>`<div class="card mini"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
 <div class="seg">${[['manage','Manage'],['emoji','Emoji'],['set','Settings']].map(([k,l])=>`<button data-b="${k}" class="${AS===k?'on':''}" onclick="seg('${k}')">${l}</button>`).join('')}</div>
 <section data-s="manage" ${AS==='manage'?'':'hidden'}>
+<h2>${tile('user','g3')} Manage user points</h2><div class="card"><label>User ID, @username or name</label><input id="uq" placeholder="123456789 or @username" onkeydown="if(event.key==='Enter')run(findUser)"><button class="full" onclick="run(findUser)">${ic('check')} Find user</button></div><div id="ures"></div>
+${contestAdmin()}
 <h2>${tile('gift','g2')} Add reward</h2><div class="card"><label>Title</label><input id="rt"><label>Description</label><textarea id="rb" rows="3"></textarea>
-<label>Points price (minimum)</label><input id="rc" type="number" min="1"><label>Points a user must reach to claim (optional)</label><input id="rn" type="number" min="0"><label>Invites needed (0 = no invites needed)</label><input id="rm" type="number" min="0" value="0"><label>Photo link (https) or Telegram file_id</label><input id="ri"><button class="full" onclick="addReward()">${ic('plus')} Save reward</button></div>${list('reward',A.rewards||[],'g2','gift',x=>x.cost+' points'+(x.min_invites?' · '+x.min_invites+' invites':''))}
+<label>Points price (minimum)</label><input id="rc" type="number" min="1"><label>Invites needed (0 = no invites needed)</label><input id="rm" type="number" min="0" value="0"><label>Reward opens on (day)</label><input id="rd" type="date"><label>Reward opens at (time)</label><input id="rtm" type="time"><div class="mut" style="margin:-6px 0 12px">Empty = open now. At that day and time, only users who have the points price (and the invites) can press Claim. Everyone else stays locked.</div><label>Photo link (https) or Telegram file_id</label><input id="ri"><button class="full" onclick="addReward()">${ic('plus')} Save reward</button></div>${list('reward',A.rewards||[],'g2','gift',x=>x.cost+' points'+(x.min_invites?' · '+x.min_invites+' invites':'')+(x.opens_at?' · opens '+new Date(x.opens_at).toLocaleString():''))}
+${claimsAdmin()}
 <h2>${tile('send','g1')} Required channels</h2><div class="card"><label>Channel or group username (bot must be admin)</label><input id="rq" placeholder="@mychannel"><button class="full" onclick="add('required',{channel:v('rq')})">${ic('plus')} Add required channel</button></div>${list('required',A.required||[],'g5','send',x=>x.channel)}
 <div class="card"><button class="full" onclick="postTop()">${ic('medal1')} Post Top 3 to channel</button></div>
 <h2>${tile('tasks','g1')} Add task</h2><div class="card"><label>Channel or group username (bot must be admin)</label><input id="tch" placeholder="@mychannel"><label>Points</label><input id="tp" type="number" min="1" value="5"><label>How many subscribers are needed?</label><input id="tn" type="number" min="1" placeholder="30">
@@ -425,9 +450,61 @@ ${SLOTS.map(([k,l])=>`<div class="row" style="margin-top:8px"><span class="slot"
 <label>Max ads per user per day</label><input id="s3" type="number" value="${s.daily_ad_limit}"><div class="grp">Daily check-in</div><label>Check-in: points for day 1</label><input id="s5" type="number" value="${s.checkin_base}"><label>Check-in: extra points for each next day</label><input id="s6" type="number" value="${s.checkin_step}">
 <label>Check-in: bonus stops growing after day</label><input id="s7" type="number" min="1" value="${s.checkin_max}">
 <div class="grp">User tasks</div><label>Points needed to add a task</label><input id="u1" type="number" value="${s.user_task_min}"><label>Price of 1 subscriber (points)</label><input id="u4" type="number" min="1" value="${s.user_task_cost}"><label>Points a user earns per join (user tasks)</label><input id="u2" type="number" value="${s.user_task_points}">
-<div class="grp">Channel posts</div><div class="sw"><span>Post new tasks to channel</span><input type="checkbox" id="pt" ${s.post_tasks?'checked':''}></div><div class="sw"><span>Post new promo codes to channel</span><input type="checkbox" id="pp" ${s.post_promos?'checked':''}></div><div class="grp">App</div><div class="sw"><div><b>Maintenance mode</b><div class="mut">ON = only admins can open the app</div></div><input type="checkbox" id="s8" ${s.maintenance?'checked':''}></div>
+<div class="grp">Channel posts</div><div class="sw"><span>Post new tasks to channel</span><input type="checkbox" id="pt" ${s.post_tasks?'checked':''}></div><div class="sw"><span>Post new promo codes to channel</span><input type="checkbox" id="pp" ${s.post_promos?'checked':''}></div><div class="sw"><span>Post contests and winners to channel</span><input type="checkbox" id="pcn" ${s.post_contests?'checked':''}></div><div class="grp">App</div><div class="sw"><div><b>Maintenance mode</b><div class="mut">ON = only admins can open the app</div></div><input type="checkbox" id="s8" ${s.maintenance?'checked':''}></div>
 <label>Maintenance message</label><textarea id="mmsg" rows="3">${esc(s.maintenance_msg)}</textarea>
 <button class="full ok" onclick="saveSet()">${ic('check')} Save settings</button></div></section>`}
+
+// ---------- Invite contest (Home) ----------
+const fmtCd=ms=>{const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),hh=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),z=n=>String(n).padStart(2,'0');return (d?d+'d ':'')+z(hh)+':'+z(m)+':'+z(s%60)};
+let cdLoaded=0;
+function tickCd(){document.querySelectorAll('.cd').forEach(el=>{const end=Number(el.dataset.end),left=end-Date.now();el.textContent=fmtCd(left);if(left<=0&&cdLoaded!==end){cdLoaded=end;setTimeout(()=>run(load),2500)}})}
+setInterval(tickCd,1000);
+function contestCard(){const c=S.contest,l=S.contest_last;
+  if(!c)return l?`<div class="card"><div class="head">${tile('medal1','g4')}<div style="flex:1;min-width:0"><b>Last invite contest winner</b><div class="mut">${esc(l.name||'User')} · ${l.invites} invites${l.prize?' · +'+l.prize+' pts':''}</div></div></div></div>`:'';
+  const end=new Date(c.ends_at).getTime(),mi=c.min_invites||1;
+  return `<div class="card inv"><div class="row"><div class="head">${tile('fire','g4')}<div style="text-align:left"><b style="font-size:17px">${esc(c.title||'Invite contest')}</b><div class="mut">Most invites wins</div></div></div><span class="pill">${ic('gift')} ${c.prize?c.prize+' pts':'Prize'}</span></div>
+${c.prize_text?`<div class="mut" style="margin-top:8px">${esc(c.prize_text)}</div>`:''}
+<div class="mut" style="margin-top:12px">Ends in</div><div class="num cd" data-end="${end}" style="font-size:34px">${fmtCd(end-Date.now())}</div>
+<div class="mut">Your invites in this contest: <b>${c.mine}</b>${mi>1?' · minimum '+mi+' to win':''}</div>
+${(c.top||[]).length?`<div style="margin-top:10px;text-align:left">`+c.top.map((u,k)=>`<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><div class="head"><b style="min-width:34px">${medal(k)}</b><b>${esc(u.name||'User')}${String(u.id)===String(S.me)?' (you)':''}</b></div><span class="pill">${u.n} invites</span></div>`).join('')+`</div>`:''}
+<button class="full" style="margin-top:12px" onclick="tab='invite';run(load)">${ic('share')} Invite friends</button></div>`}
+
+// ---------- Admin: user points ----------
+let UF=[];
+async function findUser(){const t=v('uq').trim();if(!t)throw new Error('Enter an ID, @username or name');
+  const r=await api('admin/finduser?q='+encodeURIComponent(t));UF=r.users||[];drawUsers();if(!UF.length)toast('No user found')}
+function drawUsers(){const el=$('#ures');if(!el)return;
+  el.innerHTML=UF.map(u=>`<div class="card"><div class="row"><div style="min-width:0"><b>${esc(u.name||'User')}</b><div class="mut">${u.username?'@'+esc(u.username)+' · ':''}ID ${esc(u.id)}</div></div><span class="pill">${ic('star')} ${u.points}</span></div>
+<div class="mut" style="margin-top:6px">${u.invites} invites</div>
+<label>Points</label><input id="pa_${esc(u.id)}" type="number" min="1" inputmode="numeric" placeholder="10">
+<div class="row" style="gap:8px"><button class="ok full" onclick="run(()=>changePts('${esc(u.id)}',1))">+ Add</button><button class="bad full" onclick="run(()=>changePts('${esc(u.id)}',-1))">- Subtract</button></div></div>`).join('')}
+async function changePts(id,sign){const n=Math.floor(Number(v('pa_'+id)));if(!(n>0))throw new Error('Enter points (1 or more)');
+  if(!await askYes((sign>0?'Add ':'Subtract ')+n+' points?'))return;
+  const r=await api('admin/points','POST',{user_id:id,amount:sign*n});
+  const u=UF.find(x=>String(x.id)===String(id));if(u)u.points=r.points;drawUsers();toast('New balance: '+r.points)}
+
+// ---------- Admin: invite contest ----------
+function contestAdmin(){const c=A.contest;
+  const hist=(A.contests||[]).filter(x=>x.status!=='active').map(x=>`<div class="li"><div class="t"><b>${esc(x.title||'Invite contest')}</b><div class="mut">${x.status==='done'?(x.winner_name?esc(x.winner_name)+' won with '+x.winner_invites+' invites':'No winner'):'Cancelled'} · ${x.prize} pts</div></div></div>`).join('');
+  const body=c?`<div class="card"><div class="row"><b>${esc(c.title||'Invite contest')}</b><span class="pill">${c.prize} pts</span></div>${c.prize_text?`<div class="mut" style="margin-top:6px">${esc(c.prize_text)}</div>`:''}
+<div class="mut" style="margin-top:8px">Ends in <b class="cd" data-end="${new Date(c.ends_at).getTime()}">${fmtCd(new Date(c.ends_at).getTime()-Date.now())}</b> · minimum invites: ${c.min_invites}</div>
+${(c.top||[]).map((u,k)=>`<div class="row" style="padding:8px 0;border-top:1px solid var(--line);margin-top:${k?0:8}px"><b>#${k+1} ${esc(u.name||'User')}</b><span class="pill">${u.n} invites</span></div>`).join('')||'<div class="mut" style="margin-top:8px">No invites yet.</div>'}
+<div class="row" style="gap:8px;margin-top:12px"><button class="ok full" onclick="run(()=>endContest(${c.id},0))">End now</button><button class="bad full" onclick="run(()=>endContest(${c.id},1))">Cancel</button></div></div>`
+  :`<div class="card"><label>Title (optional)</label><input id="ct" placeholder="Weekly invite contest"><label>Prize points (added to the winner automatically)</label><input id="cp" type="number" min="0" value="100"><label>Prize note (optional, shown to everyone)</label><input id="cx"><label>Minimum invites to win</label><input id="cm" type="number" min="1" value="1"><label>Contest lasts (hours)</label><input id="ch" type="number" min="0.1" step="any" inputmode="decimal" value="24"><button class="full" onclick="run(startContest)">${ic('plus')} Start contest</button></div>`;
+  return `<h2>${tile('fire','g4')} Invite contest</h2>${body}${hist}`}
+async function startContest(){await api('admin/contest','POST',{title:v('ct'),prize:v('cp'),prize_text:v('cx'),min_invites:v('cm'),hours:v('ch')});toast('Contest started');await load()}
+async function endContest(id,cancel){if(!await askYes(cancel?'Cancel the contest? No prize will be given.':'End now and give the prize to the current top inviter?'))return;
+  const r=await api('admin/contest/'+id+'/end','POST',{cancel:!!cancel});toast(cancel?'Contest cancelled':(r.winner?'Winner: '+r.winner:'Ended. No winner'));await load()}
+
+// ---------- Admin: claims + proof photos ----------
+function claimsAdmin(){const cl=A.claims||[],pend=cl.filter(c=>c.status==='pending').length;
+  return `<h2>${tile('inbox','g4')} Claims</h2>`+(pend?`<div class="mut" style="margin-bottom:10px">${pend} waiting for delivery</div>`:'')+(cl.length?cl.map(c=>`<div class="card"><div class="row"><div style="min-width:0"><b>${esc(c.title)}</b><div class="mut">${esc(c.name||'User')}${c.username?' · @'+esc(c.username):''} · ID ${esc(c.uid)}</div></div><span class="pill">${ic('star')} ${c.cost}</span></div>
+${c.status==='pending'?`<div class="mut" style="margin:10px 0 6px">After you send the reward, add 1 to 3 proof photos. They are posted to the required channels.</div>
+<input id="pf1_${c.id}" placeholder="Photo 1 (link or file_id)"><input id="pf2_${c.id}" placeholder="Photo 2 (optional)"><input id="pf3_${c.id}" placeholder="Photo 3 (optional)">
+<button class="ok full" onclick="run(()=>deliver(${c.id}))">${ic('check')} Delivered, post proof</button>`:`<div style="margin-top:8px"><span class="st approved">${ic('check')} Delivered</span></div>`}</div>`).join(''):`<div class="empty">${tile('inbox','g4')}No claims yet.</div>`)}
+async function deliver(id){const photos=[1,2,3].map(n=>v('pf'+n+'_'+id).trim()).filter(Boolean);if(!photos.length)throw new Error('Add at least 1 photo');
+  if(!await askYes('Mark as delivered and post the proof to the channels?'))return;
+  const r=await api('admin/claim/'+id+'/deliver','POST',{photos});toast(posted(r.post));await load()}
 const onErr=e=>{if(e.gate||document.querySelector('.ico.big'))return;if(e.maint)return showMaint(e.message);$('#app').innerHTML=`<div class="center"><div><h2 style="justify-content:center">Could not load</h2><p class="mut">${esc(e.message)}</p><button onclick="location.reload()">Try again</button></div></div>`};
 Promise.all([load().then(()=>null,e=>e),new Promise(z=>setTimeout(z,2200))]).then(([err])=>{
   const sp=$('#sp');$('#sps').textContent='Ready';sp.classList.add('out');setTimeout(()=>sp.remove(),500);
