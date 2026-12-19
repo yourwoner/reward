@@ -184,7 +184,11 @@ details{margin-bottom:12px}details>.card,details>.li{margin-top:0}details>.card:
 nav{gap:4px;padding:6px}
 nav button{flex:1 1 0;flex-direction:row;gap:0;min-height:50px;padding:0 4px;font-size:13px;font-weight:700;overflow:hidden;color:var(--mut);transition:flex-grow .38s var(--ease),gap .38s var(--ease),background-color .25s,color .25s}
 nav button .lbl{display:block;max-width:0;opacity:0;white-space:nowrap;overflow:hidden;transition:max-width .38s var(--ease),opacity .25s}
-nav button.on{flex-grow:2.4;gap:7px;background:var(--v);color:#101010}
+/* glass: the bar is see-through frosted glass, the active tab is only a soft glass highlight (no solid color) */
+nav{background:rgba(24,24,24,.38);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);box-shadow:0 14px 34px -14px #000c,inset 0 1px 0 rgba(255,255,255,.2)}
+nav button{background:transparent;border:1px solid transparent}
+nav button.on{flex-grow:2.4;gap:7px;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07));border-color:rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 16px -8px #0009;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+nav button.on svg{color:var(--v2)}
 nav button.on .lbl{max-width:96px;opacity:1}
 nav svg{width:24px;height:24px}
 nav .pe{width:26px;height:26px}
