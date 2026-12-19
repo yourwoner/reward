@@ -527,6 +527,57 @@ app.all('/api/bot/:action(ban|unban)', botAuth, wrap(async (req, res) => {
   res.json({ ok: true, result: req.params.action === 'ban' ? 'banned' : 'unbanned' });
 }));
 
+// ---- Admin leaderboard of ALL users (points / invites / ads watched) ----
+// /api/bot/leaderboard?view=text|link  is called by the bot's /leaderboard command (admins only).
+// The "link" is a signed address (valid 1 hour) to the full list, opened by the bot's button. Nobody else can open it.
+const LB_SORTS = { points: 'u.points', invites: 'invites', ads: 'ads' };
+const lbSign = exp => crypto.createHmac('sha256', BOT_SECRET).update('lb.' + exp).digest('hex');
+const lbUrl = () => { const e = Date.now() + 3600000; return String(process.env.APP_URL || '').replace(/\/+$/, '') + '/lb?e=' + e + '&t=' + lbSign(e); };
+const lbRows = (sort, limit, offset) => q(
+  `SELECT u.id,u.name,u.username,u.points,COALESCE(i.n,0)::int AS invites,COALESCE(a.n,0)::int AS ads,(b.id IS NOT NULL) AS banned
+   FROM users u
+   LEFT JOIN (SELECT invited_by,count(*) AS n FROM users WHERE invited_by IS NOT NULL AND ref_paid GROUP BY invited_by) i ON i.invited_by=u.id
+   LEFT JOIN (SELECT user_id,count(*) AS n FROM ad_views WHERE done GROUP BY user_id) a ON a.user_id=u.id
+   LEFT JOIN bans b ON b.id=u.id
+   ORDER BY ${LB_SORTS[sort] || LB_SORTS.points} DESC, u.points DESC, u.id LIMIT ${Number(limit)} OFFSET ${Number(offset)}`);
+const lbName = u => escH((u.name || 'User').trim().slice(0, 24)) + (u.username ? ' @' + escH(u.username) : '');
+
+app.all('/api/bot/leaderboard', botAuth, wrap(async (req, res) => {
+  const b = botData(req);
+  if (!ADMINS.includes(String(b.admin_id))) return fail(res, 'Admins only', 403);
+  if (String(b.view) === 'link') return res.type('text/plain').send(lbUrl());
+  const [tot, p, i, a] = await Promise.all([
+    q('SELECT count(*)::int AS n, (SELECT count(*)::int FROM bans) AS banned FROM users'),
+    lbRows('points', 10, 0), lbRows('invites', 10, 0), lbRows('ads', 10, 0)]);
+  const sec = (title, rows, f) => `<b>${title}</b>\n` + (rows.length ? rows.map((u, k) => `${k + 1}. ${lbName(u)} - <b>${f(u)}</b>${u.banned ? ' (banned)' : ''}`).join('\n') : '-') + '\n\n';
+  res.type('text/plain').send(
+    `<b>Leaderboard</b> - ${tot.rows[0].n} users, ${tot.rows[0].banned} banned\n\n` +
+    sec('Top points', p.rows, u => u.points + ' pts') + sec('Top invites', i.rows, u => u.invites + ' invites') + sec('Top ads watched', a.rows, u => u.ads + ' ads') +
+    'Tap the button to see ALL users.');
+}));
+
+app.get('/lb', wrap(async (req, res) => {
+  const e = Number(req.query.e), t = String(req.query.t || '');
+  res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+  if (!BOT_SECRET || !(e > Date.now()) || !same(t, lbSign(e))) return res.status(403).type('text/plain').send('This link expired. Send /leaderboard to the bot again.');
+  const sort = LB_SORTS[req.query.s] ? String(req.query.s) : 'points', PER = 200, page = Math.max(1, Math.floor(Number(req.query.p)) || 1);
+  const [rows, tot] = await Promise.all([lbRows(sort, PER, (page - 1) * PER), q('SELECT count(*)::int AS n FROM users')]);
+  const pages = Math.max(1, Math.ceil(tot.rows[0].n / PER)), base = `/lb?e=${e}&t=${t}`;
+  const tab = (k, l) => `<a class="${sort === k ? 'on' : ''}" href="${base}&s=${k}">${l}</a>`;
+  const pg = n => `<a href="${base}&s=${sort}&p=${n}">${n}</a>`;
+  res.type('html').send(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Leaderboard</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>body{margin:0;background:#101010;color:#fff;font:14px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;padding:14px}h1{margin:0 0 4px;font-size:20px}.m{color:#b8b8b8;margin-bottom:12px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs a{flex:1;text-align:center;padding:10px 6px;border-radius:12px;background:#202020;color:#b8b8b8;text-decoration:none;font-weight:700}.tabs a.on{background:#ff8a24;color:#101010}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;text-align:left;border-bottom:1px solid #333}th{color:#ffc46b;font-size:12px;position:sticky;top:0;background:#101010}td.n{text-align:right;font-variant-numeric:tabular-nums}.b{color:#ff7575}.u{color:#b8b8b8;font-size:12px}
+.pg{margin-top:14px;display:flex;gap:6px;flex-wrap:wrap}.pg a{padding:6px 10px;border-radius:10px;background:#202020;color:#fff;text-decoration:none}.pg a.on{background:#ff8a24;color:#101010}</style></head><body>
+<h1>Leaderboard</h1><div class="m">${tot.rows[0].n} users - sorted by ${sort}</div>
+<div class="tabs">${tab('points', 'Points')}${tab('invites', 'Invites')}${tab('ads', 'Ads')}</div>
+<table><tr><th>#</th><th>User</th><th class="n">Points</th><th class="n">Invites</th><th class="n">Ads</th></tr>
+${rows.rows.map((u, k) => `<tr><td>${(page - 1) * PER + k + 1}</td><td>${escH((u.name || 'User').slice(0, 40))}${u.banned ? ' <span class="b">(banned)</span>' : ''}<div class="u">${u.username ? '@' + escH(u.username) + ' - ' : ''}ID ${u.id}</div></td><td class="n">${u.points}</td><td class="n">${u.invites}</td><td class="n">${u.ads}</td></tr>`).join('')}</table>
+${pages > 1 ? `<div class="pg">${Array.from({ length: pages }, (_, k) => k + 1).map(n => n === page ? `<a class="on" href="${base}&s=${sort}&p=${n}">${n}</a>` : pg(n)).join('')}</div>` : ''}
+<script>try{Telegram.WebApp.ready();Telegram.WebApp.expand()}catch(e){}</script></body></html>`);
+}));
+
 // Bot name and logo for the app header.
 app.get('/api/brand', wrap(async (req, res) => {
   const me = (await tg('getMe', {})).result;
