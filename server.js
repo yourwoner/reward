@@ -546,6 +546,13 @@ app.all('/api/bot/leaderboard', botAuth, wrap(async (req, res) => {
   const b = botData(req);
   if (!ADMINS.includes(String(b.admin_id))) return fail(res, 'Admins only', 403);
   if (String(b.view) === 'link') return res.type('text/plain').send(lbUrl(req));
+  if (String(b.view) === 'list') {   // every user, one line each: name @username - points | invites | ads
+    const sort = LB_SORTS[b.sort] ? String(b.sort) : 'points', lim = Math.min(500, Math.max(1, Math.floor(Number(b.limit)) || 200));
+    const [tot, rows] = await Promise.all([q('SELECT count(*)::int AS n, (SELECT count(*)::int FROM bans) AS banned FROM users'), lbRows(sort, lim, 0)]);
+    const who = u => { const n = lbName(u).trim(); return (/[\p{L}\p{N}]{2}/u.test(u.name || '') || u.username ? n : 'No name' + (u.username ? ' @' + u.username : '')) + ' (ID ' + u.id + ')'; };
+    return res.type('text/plain').send(`Leaderboard by ${sort} - ${tot.rows[0].n} users, ${tot.rows[0].banned} banned` + (tot.rows[0].n > lim ? ` (showing top ${lim})` : '') + '\n\n' +
+      rows.rows.map((u, k) => `${k + 1}. ${who(u)} - ${u.points} pts | ${u.invites} inv | ${u.ads} ads${u.banned ? ' (banned)' : ''}`).join('\n'));
+  }
   const [tot, p, i, a] = await Promise.all([
     q('SELECT count(*)::int AS n, (SELECT count(*)::int FROM bans) AS banned FROM users'),
     lbRows('points', 10, 0), lbRows('invites', 10, 0), lbRows('ads', 10, 0)]);
