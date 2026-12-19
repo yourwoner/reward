@@ -192,6 +192,14 @@ nav button.on svg{color:var(--v2)}
 nav button.on .lbl{max-width:96px;opacity:1}
 nav svg{width:24px;height:24px}
 nav .pe{width:26px;height:26px}
+
+/* reward countdown + claim photo upload */
+.rcd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 14px;border-radius:16px;background:var(--tint);border:1px solid var(--line);color:var(--mut);font-weight:600}
+.rcd .cd{font-size:22px;font-weight:800;color:var(--v);font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.upl{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:16px;background:var(--tint);color:var(--v);font-weight:700;cursor:pointer;border:1px solid var(--line)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs:not(:empty){margin-top:12px}
+.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:14px;border:1px solid var(--line)}
 </style></head><body>
 <header class="brand" id="brand" hidden></header><div class="wrap" id="app"></div><div id="ov"></div><div id="toast"></div>
 <div id="sp"><div class="sp-in"><div class="sp-logo"><i></i><i></i><img src="/bot-logo" alt="" onerror="this.remove()"></div>
@@ -273,21 +281,22 @@ const open_tasks=()=>(S.tasks||[]).filter(t=>!t.done&&!t.mine&&!t.already).lengt
 // ---------- Bottom tab bar: label reveal (icons only, the active tab opens to show its name) ----------
 const navIc=i=>ic(i)||(P[i]?`<svg viewBox="0 0 24 24">${P[i]}</svg>`:'');
 function drawNav(){
-  const items=[['home','Home','home'],['tasks','Tasks','tasks'],['invite','Invite','users'],['profile','Profile','user'],...(S.admin?[['admin','Admin','shield']]:[])],nv=$('#nav'),key=items.map(x=>x[0]+(E[x[2]]||'')).join();
+  const items=[['home','Home','home'],['tasks','Tasks','tasks'],['invite','Invite','users'],['profile','Profile','user'],...(S.admin?[['admin','Admin','shield']]:[])],nv=$('#nav'),key=items.map(x=>x[0]+(E[x[2]]||'')).join()+'|'+animLvl();
   if(nv.dataset.k===key&&nv.children.length===items.length){
     [...nv.children].forEach((b,n)=>{const k=items[n][0];b.classList.toggle('on',tab===k);const c=k==='tasks'?open_tasks():0;let bd=b.querySelector('.badge');
       if(c){if(!bd){bd=document.createElement('em');bd.className='badge';b.appendChild(bd)}bd.textContent=c}else if(bd)bd.remove()});
     return}
-  nv.dataset.k=key;
-  nv.innerHTML=items.map(([k,l,i])=>`<button class="${tab===k?'on':''}" aria-label="${l}" onclick="tab='${k}';drawNav();run(load)">${navIc(i)}<span class="lbl">${l}</span>${k==='tasks'&&open_tasks()?`<em class="badge">${open_tasks()}</em>`:''}</button>`).join('')}
+  nv.dataset.k=key;const kp={};nv.querySelectorAll('.pe[data-done]').forEach(e=>{if(e.dataset.m==animLvl())(kp[e.dataset.e]=kp[e.dataset.e]||[]).push(e)});
+  nv.innerHTML=items.map(([k,l,i])=>`<button class="${tab===k?'on':''}" aria-label="${l}" onclick="tab='${k}';drawNav();run(load)">${navIc(i)}<span class="lbl">${l}</span>${k==='tasks'&&open_tasks()?`<em class="badge">${open_tasks()}</em>`:''}</button>`).join('');
+  nv.querySelectorAll('.pe').forEach(n=>{const o=kp[n.dataset.e]&&kp[n.dataset.e].pop();if(o){n.replaceWith(o);const m=o.querySelector('video');m&&m.play().catch(()=>{})}})}
 let shown;
 function render(){
   if(shown!==tab){shown=tab;const a=$('#app');if(a.classList){a.classList.remove('enter');void a.offsetWidth;a.classList.add('enter')}}
   $('#brand').style.display=tab==='home'?'':'none';const bp=$('#bpts');if(bp)bp.innerHTML=ic('star')+' '+S.points;
-  const keep={};document.querySelectorAll('#app .pe[data-done],#nav .pe[data-done]').forEach(e=>{if(e.dataset.m==animLvl())(keep[e.dataset.e]=keep[e.dataset.e]||[]).push(e)});
+  const keep={};document.querySelectorAll('#app .pe[data-done]').forEach(e=>{if(e.dataset.m==animLvl())(keep[e.dataset.e]=keep[e.dataset.e]||[]).push(e)});
   drawNav();
-  $('#app').innerHTML=tab==='home'?home():tab==='tasks'?tasks():tab==='invite'?invite():tab==='profile'?profile():admin();if(tab==='admin'){fold();drawUsers()}
-  document.querySelectorAll('#app .pe,#nav .pe').forEach(n=>{const o=keep[n.dataset.e]&&keep[n.dataset.e].pop();if(o){n.replaceWith(o);const m=o.querySelector('video');m&&m.play().catch(()=>{})}});scrollTo(0,0)}
+  $('#app').innerHTML=tab==='home'?home():tab==='tasks'?tasks():tab==='invite'?invite():tab==='profile'?profile():admin();if(tab==='admin'){fold();drawUsers();drawProofs()}
+  document.querySelectorAll('#app .pe').forEach(n=>{const o=keep[n.dataset.e]&&keep[n.dataset.e].pop();if(o){n.replaceWith(o);const m=o.querySelector('video');m&&m.play().catch(()=>{})}});scrollTo(0,0)}
 const OPEN=new Set();
 function fold(){document.querySelectorAll('section[data-s="manage"]').forEach(sec=>{let d;[...sec.children].forEach(c=>{if(c.tagName==='H2'){const el=document.createElement('details'),sm=document.createElement('summary');sm.append(...c.childNodes);el.append(sm);const k=sm.textContent.trim();el.open=OPEN.has(k);el.ontoggle=()=>{if(el.open){OPEN.clear();OPEN.add(k);sec.querySelectorAll('details').forEach(o=>{if(o!==el&&o.open)o.open=false});setTimeout(()=>sm.scrollIntoView({block:'start',behavior:'smooth'}),80)}else OPEN.delete(k)};c.replaceWith(el);d=el}else if(d)d.append(c)})})}
 const setAnim=l=>run(async()=>{l=normLvl(l);await api('admin/settings','POST',{emoji_anim:l});toast('Emoji animation: '+lvlName(l));await load()})
@@ -312,14 +321,13 @@ ${S.ad_pending||S.ad_started?`<div class="btns"><button class="light" onclick="r
 ${checkin()}
 ${contestCard()}
 <h2>${tile('gift','g2')} Rewards</h2>
-${(S.rewards||[]).length?(S.rewards||[]).map((r,i)=>{const mi=r.min_invites||0,need=Math.max(r.cost,r.min_points||0),np=Math.max(0,need-S.points),ni=Math.max(0,mi-S.invites),oa=r.opens_at?new Date(r.opens_at).getTime():0,wait=oa>Date.now(),ok=!np&&!ni&&!wait,pc=Math.min(100,S.points/need*100),pi=mi?Math.min(100,S.invites/mi*100):100;
-const lbl=ok?ic('gift')+' Claim reward':wait&&!np&&!ni?'Opens in <span class="cd" data-end="'+oa+'">'+fmtCd(oa-Date.now())+'</span>':[np?np+' more points':'',ni?ni+' more invites':''].filter(Boolean).join(' + ')+(np||ni?' needed':'')+(wait&&(np||ni)?' · opens '+new Date(oa).toLocaleString():'');
-return `<div class="card">${r.image?`<img class="ph" src="/rimg/${r.id}" alt="" onerror="this.remove()">`:img(r.image_id,i)}
-<div class="row"><b style="font-size:16px">${esc(r.title)}</b><span><span class="pill">${ic('star')}${r.cost}</span>${mi?` <span class="pill">${ic('users')}${mi}</span>`:''}</span></div>
-<div class="mut" style="margin-top:4px">${esc(r.body)}</div>
-${oa?`<div class="mut" style="margin-top:8px">${wait?'Opens':'Opened'}: ${new Date(oa).toLocaleString()}</div>`:''}<div class="mut" style="margin-top:8px">Points ${Math.min(S.points,need)} / ${need}</div><div class="bar"><i style="width:${pc}%"></i></div>
-${mi?`<div class="mut">Invites ${Math.min(S.invites,mi)} / ${mi}</div><div class="bar"><i style="width:${pi}%"></i></div>`:''}
-<button class="full ${ok?'ok':'soft'}" ${ok?'':'disabled'} onclick="run(()=>claim(${r.id}))">${lbl}</button></div>`}).join('')
+${(S.rewards||[]).length?(S.rewards||[]).map((r,i)=>{const mi=r.min_invites||0,need=Math.max(r.cost,r.min_points||0),np=Math.max(0,need-S.points),ni=Math.max(0,mi-S.invites),oa=r.opens_at?new Date(r.opens_at).getTime():0,wait=oa>Date.now(),ok=!np&&!ni&&!wait;
+const ph=r.image?`<img class="ph" src="/rimg/${r.id}" alt="" onerror="this.remove()">`:img(r.image_id,i);
+return `<div class="card"><div class="row"><b style="font-size:17px">${esc(r.title)}</b><span><span class="pill">${ic('star')}${r.cost}</span>${mi?` <span class="pill">${ic('users')}${mi}</span>`:''}</span></div>
+${wait?`<div class="rcd"><span>Opens in</span><b class="cd" data-end="${oa}">${fmtCd(oa-Date.now())}</b></div>`:''}
+<div style="margin-top:12px">${ph}</div>
+${r.body?`<div class="mut" style="margin-top:2px">${esc(r.body)}</div>`:''}
+<button class="full ${ok?'ok':'soft'}" style="margin-top:12px" ${ok?'':'disabled'} onclick="run(()=>claim(${r.id}))">${ok?ic('gift')+' Claim reward':'Locked'}</button></div>`}).join('')
 :`<div class="empty">${tile('gift','g2')}No rewards yet.<br>Check back soon.</div>`}
 ${board('Top points','star','g4',S.top_points||[],u=>u.points+' pts')}`}
 function invite(){
@@ -500,15 +508,21 @@ async function startContest(){await api('admin/contest','POST',{title:v('ct'),pr
 async function endContest(id,cancel){if(!await askYes(cancel?'Cancel the contest? No prize will be given.':'End now and give the prize to the current top inviter?'))return;
   const r=await api('admin/contest/'+id+'/end','POST',{cancel:!!cancel});toast(cancel?'Contest cancelled':(r.winner?'Winner: '+r.winner:'Ended. No winner'));await load()}
 
-// ---------- Admin: claims + proof photos ----------
+// ---------- Admin: claims + proof photos (uploaded from the device) ----------
+const nm=x=>String(x||'').replace(/[\u200b-\u200f\u2060\ufeff\uffc0-\uffff]/g,'').trim()||'User';
+const PF={};
+const shrink=f=>new Promise((ok,no)=>{const fr=new FileReader();fr.onerror=no;fr.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.82))};im.src=fr.result};fr.readAsDataURL(f)});
+function drawProofs(){document.querySelectorAll('[id^="th_"]').forEach(el=>{const id=el.id.slice(3);el.innerHTML=(PF[id]||[]).map((d,i)=>`<img src="${d}" alt="" onclick="rmProof('${id}',${i})">`).join('')})}
+function rmProof(id,i){(PF[id]||[]).splice(i,1);drawProofs()}
+async function pickProof(id,inp){const fs=[...inp.files];inp.value='';if(!fs.length)return;
+  const add=await Promise.all(fs.map(shrink));PF[id]=[...(PF[id]||[]),...add].slice(0,3);drawProofs()}
 function claimsAdmin(){const cl=A.claims||[],pend=cl.filter(c=>c.status==='pending').length;
-  return `<h2>${tile('inbox','g4')} Claims</h2>`+(pend?`<div class="mut" style="margin-bottom:10px">${pend} waiting for delivery</div>`:'')+(cl.length?cl.map(c=>`<div class="card"><div class="row"><div style="min-width:0"><b>${esc(c.title)}</b><div class="mut">${esc(c.name||'User')}${c.username?' · @'+esc(c.username):''} · ID ${esc(c.uid)}</div></div><span class="pill">${ic('star')} ${c.cost}</span></div>
-${c.status==='pending'?`<div class="mut" style="margin:10px 0 6px">After you send the reward, add 1 to 3 proof photos. They are posted to the required channels.</div>
-<input id="pf1_${c.id}" placeholder="Photo 1 (link or file_id)"><input id="pf2_${c.id}" placeholder="Photo 2 (optional)"><input id="pf3_${c.id}" placeholder="Photo 3 (optional)">
-<button class="ok full" onclick="run(()=>deliver(${c.id}))">${ic('check')} Delivered, post proof</button>`:`<div style="margin-top:8px"><span class="st approved">${ic('check')} Delivered</span></div>`}</div>`).join(''):`<div class="empty">${tile('inbox','g4')}No claims yet.</div>`)}
-async function deliver(id){const photos=[1,2,3].map(n=>v('pf'+n+'_'+id).trim()).filter(Boolean);if(!photos.length)throw new Error('Add at least 1 photo');
-  if(!await askYes('Mark as delivered and post the proof to the channels?'))return;
-  const r=await api('admin/claim/'+id+'/deliver','POST',{photos});toast(posted(r.post));await load()}
+  return `<h2>${tile('inbox','g4')} Claims</h2>`+(pend?`<div class="mut" style="margin-bottom:10px">${pend} waiting. After you send a reward, add 1 to 3 photos as proof. They are posted to the required channels.</div>`:'')+(cl.length?cl.map(c=>`<div class="card"><div class="row"><div style="min-width:0"><b>${esc(c.title)}</b><div class="mut">${esc(nm(c.name))}${c.username?' · @'+esc(c.username):''} · ID ${esc(c.uid)}</div></div><span class="pill">${ic('star')} ${c.cost}</span></div>
+${c.status==='pending'?`<div class="thumbs" id="th_${c.id}"></div>
+<div class="row" style="gap:8px;margin-top:12px"><label class="upl">${ic('plus')} Add photos<input type="file" accept="image/*" multiple hidden onchange="run(()=>pickProof('${c.id}',this))"></label><button class="ok" style="flex:1" onclick="run(()=>deliver('${c.id}'))">${ic('check')} Delivered</button></div>`:`<div style="margin-top:8px"><span class="st approved">${ic('check')} Delivered</span></div>`}</div>`).join(''):`<div class="empty">${tile('inbox','g4')}No claims yet.</div>`)}
+async function deliver(id){const photos=PF[id]||[];if(!photos.length)throw new Error('Add at least 1 photo');
+  if(!await askYes('Mark as delivered and post the photos to the channels?'))return;
+  const r=await api('admin/claim/'+id+'/deliver','POST',{photos_data:photos});delete PF[id];toast(posted(r.post));await load()}
 const onErr=e=>{if(e.gate||document.querySelector('.ico.big'))return;if(e.maint)return showMaint(e.message);$('#app').innerHTML=`<div class="center"><div><h2 style="justify-content:center">Could not load</h2><p class="mut">${esc(e.message)}</p><button onclick="location.reload()">Try again</button></div></div>`};
 Promise.all([load().then(()=>null,e=>e),new Promise(z=>setTimeout(z,2200))]).then(([err])=>{
   const sp=$('#sp');$('#sps').textContent='Ready';sp.classList.add('out');setTimeout(()=>sp.remove(),500);
