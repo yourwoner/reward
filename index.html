@@ -256,8 +256,9 @@ tg.ready();tg.expand();
 {const u=(tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};$('#spn').textContent=[u.first_name,u.last_name].filter(Boolean).join(' ')||'friend';$('#sp').classList.add('show')}
 try{tg.setHeaderColor('#101010');tg.setBackgroundColor('#101010');tg.setBottomBarColor&&tg.setBottomBarColor('#101010')}catch(e){}
 const ref=String(new URLSearchParams(location.search).get('ref')||(tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'').replace('ref_','');
+let DEVICE_ID='';try{DEVICE_ID=localStorage.getItem('device_installation_id')||'';if(!DEVICE_ID){DEVICE_ID=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2);localStorage.setItem('device_installation_id',DEVICE_ID)}}catch(e){}if(!DEVICE_ID)DEVICE_ID='s-'+Date.now()+'-'+Math.random().toString(36).slice(2);
 async function api(p,m='GET',b){
-  const r=await fetch('/api/'+p,{method:m,headers:{'Content-Type':'application/json','x-init':tg.initData,'x-ref':ref},body:b?JSON.stringify(b):undefined});
+  const r=await fetch('/api/'+p,{method:m,headers:{'Content-Type':'application/json','x-init':tg.initData,'x-ref':ref,'x-device':DEVICE_ID},body:b?JSON.stringify(b):undefined});
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'Something went wrong');e.maint=!!j.maintenance;if(j.need_join){e.gate=true;E=j.emojis||{};showGate(j.need_join)}if(j.banned){E=j.emojis||{};showBan(j.error)}throw e}return j}
 function showBan(m){$('#nav').innerHTML='';$('#app').innerHTML=`<div class="center"><div><span class="ico g6 big">${ic('ban')}</span><h2 style="justify-content:center;margin:0 0 8px">You are banned</h2><p class="mut">${esc(m)}</p></div></div>`}
 function showGate(list){$('#ov').style.display='none';$('#nav').innerHTML='';$('#app').innerHTML=`<div class="center"><div style="width:100%;max-width:360px"><span class="ico big">${ic('send')}</span><h2 style="justify-content:center;margin:0 0 6px">One step left</h2><p class="mut">Join to open the app.</p>
