@@ -532,7 +532,7 @@ app.all('/api/bot/:action(ban|unban)', botAuth, wrap(async (req, res) => {
 // The "link" is a signed address (valid 1 hour) to the full list, opened by the bot's button. Nobody else can open it.
 const LB_SORTS = { points: 'u.points', invites: 'invites', ads: 'ads' };
 const lbSign = exp => crypto.createHmac('sha256', BOT_SECRET).update('lb.' + exp).digest('hex');
-const lbUrl = () => { const e = Date.now() + 3600000; return String(process.env.APP_URL || '').replace(/\/+$/, '') + '/lb?e=' + e + '&t=' + lbSign(e); };
+const lbUrl = req => { const e = Date.now() + 3600000, host = req.headers['x-forwarded-host'] || req.headers.host || '', base = String(process.env.APP_URL || '').replace(/\/+$/, '') || (host ? 'https://' + host : ''); return base + '/lb?e=' + e + '&t=' + lbSign(e); };
 const lbRows = (sort, limit, offset) => q(
   `SELECT u.id,u.name,u.username,u.points,COALESCE(i.n,0)::int AS invites,COALESCE(a.n,0)::int AS ads,(b.id IS NOT NULL) AS banned
    FROM users u
@@ -540,19 +540,19 @@ const lbRows = (sort, limit, offset) => q(
    LEFT JOIN (SELECT user_id,count(*) AS n FROM ad_views WHERE done GROUP BY user_id) a ON a.user_id=u.id
    LEFT JOIN bans b ON b.id=u.id
    ORDER BY ${LB_SORTS[sort] || LB_SORTS.points} DESC, u.points DESC, u.id LIMIT ${Number(limit)} OFFSET ${Number(offset)}`);
-const lbName = u => escH((u.name || 'User').trim().slice(0, 24)) + (u.username ? ' @' + escH(u.username) : '');
+const lbName = u => (u.name || 'User').replace(/[<>&]/g, '').trim().slice(0, 24) + (u.username ? ' @' + u.username : '');
 
 app.all('/api/bot/leaderboard', botAuth, wrap(async (req, res) => {
   const b = botData(req);
   if (!ADMINS.includes(String(b.admin_id))) return fail(res, 'Admins only', 403);
-  if (String(b.view) === 'link') return res.type('text/plain').send(lbUrl());
+  if (String(b.view) === 'link') return res.type('text/plain').send(lbUrl(req));
   const [tot, p, i, a] = await Promise.all([
     q('SELECT count(*)::int AS n, (SELECT count(*)::int FROM bans) AS banned FROM users'),
     lbRows('points', 10, 0), lbRows('invites', 10, 0), lbRows('ads', 10, 0)]);
-  const sec = (title, rows, f) => `<b>${title}</b>\n` + (rows.length ? rows.map((u, k) => `${k + 1}. ${lbName(u)} - <b>${f(u)}</b>${u.banned ? ' (banned)' : ''}`).join('\n') : '-') + '\n\n';
+  const sec = (title, rows, f) => `${title}\n` + (rows.length ? rows.map((u, k) => `${k + 1}. ${lbName(u)} - ${f(u)}${u.banned ? ' (banned)' : ''}`).join('\n') : '-') + '\n\n';
   res.type('text/plain').send(
-    `<b>Leaderboard</b> - ${tot.rows[0].n} users, ${tot.rows[0].banned} banned\n\n` +
-    sec('Top points', p.rows, u => u.points + ' pts') + sec('Top invites', i.rows, u => u.invites + ' invites') + sec('Top ads watched', a.rows, u => u.ads + ' ads') +
+    `Leaderboard - ${tot.rows[0].n} users, ${tot.rows[0].banned} banned\n\n` +
+    sec('Top points', p.rows, u => u.points + ' pts') + sec('Top invites', i.rows, u => u.invites + (u.invites === 1 ? ' invite' : ' invites')) + sec('Top ads watched', a.rows, u => u.ads + ' ads') +
     'Tap the button to see ALL users.');
 }));
 
